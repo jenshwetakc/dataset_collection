@@ -1,0 +1,64 @@
+{% from 'content_macros.html' import sponsor %}
+{% set sheet=s=='cookie_banner' %}
+{% set drawer=s.endswith('_drawer') %}
+{% set anchored=s.endswith('_popover') or s=='find_panel' %}
+<div class="overlay {{ 'banner' if sheet else 'drawer' if drawer else 'anchored' if anchored else 'modal' }}" data-occluder="false">
+<section class="popup" role="dialog" aria-labelledby="popup_title" aria-modal="{{ 'true' if not anchored and not sheet and not drawer else 'false' }}" data-class="{{ 'bottom_sheet' if sheet else 'dialog' }}" data-semantic="{{ s }}" data-occluder="false">
+<header class="popup-header"><h2 id="popup_title">{{ 'Cookie preferences' if s in ['cookie_banner','cookie_dialog'] else app_data.popup_title }}</h2>{{ ib('close','popup_close') }}</header>
+<div class="popup-body">
+{% if s in ['cookie_banner','cookie_dialog'] %}
+<p>The Weekend Edition uses essential cookies to remember your preferences. Choose whether to allow optional cookies.</p>
+{% if s=='cookie_dialog' %}{{ check('Essential cookies (required)','cookie_essential',true) }}{{ toggle('Audience analytics','cookie_analytics') }}{{ toggle('Personalized advertising','cookie_ads') }}{{ toggle('Remember reading preferences','cookie_reading',true) }}{% endif %}
+<div class="actions">{{ btn('Reject optional',key='reject_cookies',kind='outline') }}{{ btn('Save choices' if s=='cookie_dialog' else 'Manage choices',key='cookie_manage',kind='outline') }}{{ btn('Accept all','check','accept_cookies','filled') }}</div>
+{% elif s in ['ad_dialog','sponsored_popover'] %}
+{{ sponsor('popup_sponsor',2) }}
+<p>Sample promotion. Sponsorship settings can be managed from Firefox Home.</p>
+{{ btn('Hide this promotion','close','hide_ad','outline') }}
+{% elif s=='customize_drawer' %}
+{% for label in ['Shortcuts','Sponsored shortcuts','Recommended stories','Sponsored stories','Recent activity','Weather'] %}{{ toggle(label,'home_option_'~loop.index,loop.index%3!=0) }}{% endfor %}
+{{ btn('Manage more settings','settings','home_more_settings','outline') }}
+{% elif s in ['suggestions_popover','engine_popover','history_drawer','downloads_popover','app_menu_popover','tab_menu_popover','bookmark_menu_popover','addon_menu_popover','devtools_popover'] %}
+{% set options={
+'suggestions_popover':['weekend rail trips','weekend rail passes','rail trips near me','small towns by train','scenic train routes','rail maps'],
+'engine_popover':['Search the web','Search bookmarks','Search history','Search open tabs','Search settings'],
+'history_drawer':app_data.sites,
+'downloads_popover':['rail-map.pdf · Complete','trail-atlas.zip · 62%','studio-notes.txt · Complete','Show all downloads'],
+'app_menu_popover':['New tab','New window','New private window','Bookmarks','History','Downloads','Add-ons and themes','Settings','Help'],
+'tab_menu_popover':['Reload tab','Pin tab','Duplicate tab','Move tab','Send tab to device','Close tab'],
+'bookmark_menu_popover':['Open','Open in new tab','Edit bookmark','Copy link','Delete bookmark'],
+'addon_menu_popover':['Manage extension','Pin to toolbar','Report extension','Remove extension'],
+'devtools_popover':['Dock to bottom','Dock to right','Separate window','Settings','Disable popup auto-hide']}[s] %}
+{% if s=='history_drawer' %}{{ input('Search history','popup_history_search','',true) }}{% endif %}
+{% for label in options %}<div class="menu-row">{{ btn(label,'article' if s!='suggestions_popover' else 'search','menu_item_'~loop.index) }}</div>{% endfor %}
+{% elif s in ['permission_popover','tracking_popover','site_info_popover'] %}
+<div class="row">{{ icon('lock','permission_site_icon') }}<strong>studio.example.invalid</strong></div>
+{% if s=='permission_popover' %}<p>Allow this site to use your microphone for a workspace call?</p>{{ check('Remember this decision','permission_remember') }}
+<div class="actions">{{ btn('Block',key='permission_block',kind='outline') }}{{ btn('Allow','check','permission_allow','filled') }}</div>
+{% elif s=='tracking_popover' %}{{ toggle('Enhanced Tracking Protection','site_tracking',true) }}{{ badge('Protection active','tracking_status') }}<p>Cross-site trackers and fingerprinting scripts are blocked.</p>{{ btn('Protection settings','settings','tracking_settings','outline') }}
+{% else %}<p>Connection secure · Sample site identity</p>{{ btn('Clear cookies and site data','delete','site_clear','outline') }}{{ btn('More information','article','site_details') }}{% endif %}
+{% elif s in ['reader_popover','narration_popover','translate_popover','find_panel','annotation_popover'] %}
+{% if s=='find_panel' %}{{ input('Find in page','find_query','weekend',true) }}<div class="actions">{{ ib('arrow_back','find_previous') }}{{ ib('arrow_forward','find_next') }}{{ badge('1 of 8 matches','find_matches') }}</div>{{ check('Highlight all','find_highlight',true) }}{{ check('Match case','find_case') }}
+{% elif s=='reader_popover' %}{{ tabs(['Light','Dark','Sepia'],'reader_theme') }}{{ btn('Decrease text size',key='reader_text_smaller',kind='outline') }}{{ btn('Increase text size',key='reader_text_larger',kind='outline') }}
+{% elif s=='narration_popover' %}{{ ib('play','narration_play') }}<label>Speed <input type="range" value="40" data-class="slider" data-semantic="narration_speed"></label>{{ input('Voice','narration_voice','English · Morgan') }}
+{% elif s=='translate_popover' %}{{ input('Translate from','translate_source','English') }}{{ input('Translate to','translate_target','Korean') }}{{ btn('Translate','arrow_forward','translate_action','filled') }}
+{% else %}{{ tabs(['Text','Draw','Highlight'],'pdf_annotate_tabs') }}<label>Stroke width <input type="range" value="25" data-class="slider" data-semantic="stroke_width"></label>{{ btn('Apply','check','apply_annotation','filled') }}{% endif %}
+{% elif s in ['clear_dialog','cookies_dialog','exceptions_dialog','print_dialog','language_dialog','sync_dialog','device_dialog','bookmark_dialog','folder_dialog','shortcut_dialog','password_dialog','import_dialog','file_dialog','screenshot_dialog','feedback_dialog'] %}
+{% if s in ['clear_dialog','cookies_dialog','exceptions_dialog'] %}
+{{ input('Website or time range','site_filter','All sites') }}
+{% for label in ['Cookies and site data','Cached files','Browsing history','Saved site preferences'] %}{{ check(label,'clear_category_'~loop.index,loop.index<3) }}{% endfor %}
+{% elif s=='print_dialog' %}{{ input('Destination','print_destination','Save to PDF') }}{{ input('Pages','print_pages','1–12') }}{{ input('Copies','print_copies','1') }}{{ check('Print backgrounds','print_background') }}
+{% elif s=='language_dialog' %}{{ input('Search languages','language_query','',true) }}{% for label in ['English (US)','English (UK)','Deutsch','Français','한국어'] %}{{ check(label,'language_choice_'~loop.index,loop.first) }}{% endfor %}
+{% elif s in ['sync_dialog','device_dialog','password_dialog'] %}{{ input('Account or site','account_site','demo@example.invalid') }}{{ input('Device or login name','account_name','Studio laptop') }}{{ check('Remember on this device','remember_device') }}
+{% elif s in ['bookmark_dialog','folder_dialog','shortcut_dialog'] %}{{ input('Name','saved_name','Weekend rail guide') }}{{ input('Address or folder','saved_location','Reading list') }}{{ input('Tags','saved_tags','weekend, travel') }}
+{% elif s in ['import_dialog','file_dialog','screenshot_dialog'] %}{{ input('File name','file_path','firefox-sample') }}{{ btn('Choose file','attach_file','choose_file','outline') }}{{ check('Keep the original','keep_original',true) }}
+{% else %}<label class="input-label">Your feedback<textarea data-class="input_field" data-semantic="feedback_text" placeholder="Describe your experience"></textarea></label>{{ check('Include browser details','feedback_details') }}{% endif %}
+<div class="actions">{{ btn('Cancel',key='popup_cancel',kind='outline') }}{{ btn('Save' if s not in ['clear_dialog','print_dialog'] else 'Clear data' if s=='clear_dialog' else 'Print','check','popup_save','filled') }}</div>
+{% else %}
+<div class="row">{{ icon('error_outline','confirmation_icon') }}<h3>Review this action</h3></div>
+<p>{{ {'install_dialog':'Add Quiet Reader? This sample extension can read the current page when you activate it.','download_warning_dialog':'This sample download has been flagged. Review the file before opening it.','update_dialog':'A sample update is ready. Restart when you finish your current work.','delete_dialog':'Remove the selected saved login from this simulated profile?','disconnect_dialog':'Disconnect this browser from your sample Sync account?','reset_dialog':'Restore default Firefox Home content settings?','forget_popover':'Clear recent browsing activity from this sample profile?'}.get(s,'Review your selection before continuing.') }}</p>
+{{ check('Remember my choice','confirm_remember') }}
+<div class="actions">{{ btn('Cancel',key='confirmation_cancel',kind='outline') }}{{ btn('Continue','check','confirmation_action','filled') }}</div>
+{% endif %}
+</div>
+</section>
+</div>

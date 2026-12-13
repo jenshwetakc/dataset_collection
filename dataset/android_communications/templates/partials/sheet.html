@@ -1,0 +1,128 @@
+{% set state=app_data['state'] %}
+<div class="sheet-overlay" data-occluder="false">
+    <section class="sheet {{'media-viewer' if state=='image_viewer_sheet' else ''}}" role="dialog" aria-modal="true"
+             aria-labelledby="sheet-title"
+             data-class="{{'dialog' if state in ['block_sheet','unblock_sheet','delete_thread_sheet','delete_history_sheet','delete_voicemail_sheet','leave_group_sheet','report_spam_sheet'] else 'bottom_sheet'}}"
+             data-semantic="{{state}}" data-scope="popup"     data-occluder="false"
+    data-annotation-skip="false"
+                 data-popup-root="true"
+
+    >
+        <div class="sheet-handle"></div>
+        <header class="sheet-header"><h2 id="sheet-title">{{app_data['popup_title']}}</h2>
+            {{btn('','close_sheet','close',annotate=false)}}
+        </header>
+        <div class="sheet-body" tabindex="0" aria-label="Scrollable dialog content">
+            {% if state=='notifications_sheet' %}{% for name,title,body in [('call_missed','Missed
+            call',app_data['peer']['name']~' called 12 minutes ago.'),('chat','New
+            message',app_data['threads'][0]['preview']),('voicemail','New voicemail','You have an unheard
+            voicemail.'),('shield','Spam protection','A suspected spam caller was
+            blocked.'),('notifications','Conversation reminder','Your scheduled message is ready to send.')] %}
+            <div class="notification-row" data-scope="notice_{{loop.index}}">{{icon(name,'notification_icon')}}
+                <div><h3>{{title}}</h3>
+                    <p>{{body}}</p><small>{{loop.index*4}} minutes ago</small></div>
+            </div>
+            {% endfor %}
+            {% elif state in ['add_contact_sheet','new_contact_sheet','edit_contact_sheet'] %}{% for key,label,value in
+            [('name','Name',app_data['peer']['name']),('number','Phone',app_data['peer']['number']),('email','Email',app_data['peer']['email'])]
+            %}<label class="input-label">{{label}}<input value="{{value if state=='edit_contact_sheet' else ''}}"
+                                                         placeholder="{{label}}" aria-label="{{label}}"
+                                                         data-class="input_field"
+                                                         data-semantic="contact_{{key}}"></label>{% endfor %}
+            {% elif state in
+            ['block_sheet','unblock_sheet','delete_thread_sheet','delete_history_sheet','delete_voicemail_sheet','leave_group_sheet','unsubscribe_sheet']
+            %}<h3>{{app_data['peer']['name'] if state!='unsubscribe_sheet' else app_data['offers'][0]['company']}}</h3>
+            <p>{{'You will no longer receive calls or messages from this number.' if state=='block_sheet' else 'This
+                number will be able to contact you again.' if state=='unblock_sheet' else 'You will no longer receive
+                promotional messages from this business.' if state=='unsubscribe_sheet' else 'Review your choice before
+                continuing.'}}</p>{% if state=='block_sheet' %}<label class="choice-row">{{check('also_report_spam',false)}}<span>Also report spam</span></label>{%
+            endif %}
+            {% elif state=='report_spam_sheet' %}<p>Report this conversation as spam and block the sender?</p><label
+                class="choice-row">{{check('share_recent_messages',true)}}<span>Include recent incoming messages in the report</span></label>
+            {% elif state in ['permission_sheet','contact_permission_sheet']
+            %}{{icon('contacts','contacts_permission')}}<p>Allow {{'Phone' if app_data['app']=='phone' else 'Messages'}}
+            to access your contacts?</p>{{btn('Allow','allow_contacts',kind='filled')}}{{btn('Don’t
+            allow','deny_contacts')}}
+            {% elif state=='quick_reply_sheet' %}{% for label in ['I can’t talk right now.','I’ll call you back.','I’m
+            on my way.','Write your own…'] %}
+            <div class="settings-row">{{btn(label,'quick_reply_'~loop.index,'chat_bubble_outline')}}</div>
+            {% endfor %}
+            {% elif state=='call_confirmation_sheet' %}{% for label in ['Personal SIM','Work SIM'] %}<label
+                class="choice-row"><input type="radio" name="sim" {% if loop.first %}checked{% endif %}
+                                          data-class="checkbox"
+                                          data-semantic="sim_{{loop.index}}"><span>{{label}}</span></label>{% endfor %}
+            {% elif state=='add_call_sheet' %}
+            <div class="search-field" data-class="search_bar" data-semantic="search_bar">
+                {{icon('search','add_call_search')}}<input placeholder="Search contacts" aria-label="Search contacts"
+                                                           data-class="input_field" data-semantic="input_field"></div>
+            {% for c in app_data['contacts'][:12] %}{{contactrow(c,'add_call_'~loop.index)}}{% endfor %}
+            {% elif state in ['voicemail_settings_sheet','screen_settings_sheet','settings_sheet'] %}{% for label in
+            ['Visual voicemail','Save transcripts','Automatically screen unknown calls','Vibrate for calls','Notify
+            about missed calls'] %}<label class="settings-row"><span>{{label}}</span><input type="checkbox"
+                                                                                            role="switch" class="switch"
+                                                                                            {% if loop.index%2
+                                                                                            %}checked{% endif %}
+                                                                                            data-class="switch"
+                                                                                            aria-label="{{label}}"
+                                                                                            data-semantic="switch"></label>{%
+            endfor %}
+            {% elif state=='add_number_sheet' %}<label class="input-label">Phone number<input
+                placeholder="Enter phone number" aria-label="Number to block" data-class="input_field"
+                data-semantic="block_number"></label>
+            {% elif state=='account_sheet' %}<h3>{{app_data['profile']['name']}}</h3>
+            <p>{{app_data['profile']['email']}}</p>{% for name,label in [('archive','Archived'),('block','Spam &
+            blocked'),('devices','Device pairing'),('settings','Messages settings'),('help','Help & feedback')] %}
+            <div class="settings-row">{{btn(label,'account_option_'~loop.index,name)}}</div>
+            {% endfor %}
+            {% elif state=='reaction_sheet' %}
+            <div class="reaction-picker">{% for emoji in ['👍','❤️','😂','😮','😢','🙏'] %}
+                <button aria-label="React {{emoji}}"><span data-class="emoji" data-semantic="reaction_{{loop.index}}">{{emoji}}</span>
+                </button>
+                {% endfor %}
+            </div>
+            <p>{{app_data['messages'][7]['text']}}</p>{% for name,label in
+            [('reply','Reply'),('content_copy','Copy'),('star','Star'),('forward','Forward'),('info','Details'),('delete','Delete')]
+            %}
+            <div class="settings-row">{{btn(label,'message_action_'~loop.index,name)}}</div>
+            {% endfor %}
+            {% elif state=='schedule_sheet' %}{% for label in ['Later today, 6:00 PM','Tomorrow, 8:00 AM','Tomorrow,
+            1:00 PM','Pick date and time'] %}<label class="choice-row"><input type="radio" name="schedule" {% if
+                                                                              loop.first %}checked{% endif %}
+                                                                              data-class="checkbox"
+                                                                              data-semantic="schedule_{{loop.index}}"><span>{{label}}</span></label>{%
+            endfor %}
+            {% elif state=='group_details_sheet' %}<h3>Weekend plans</h3>
+            <p>5 participants</p>{% for c in app_data['contacts'][:5] %}{{contactrow(c,'group_member_'~loop.index)}}{%
+            endfor %}{{btn('Add people','group_add','person_add')}}
+            {% elif state in ['image_viewer_sheet','attachment_sheet'] %}{% if state=='attachment_sheet' %}
+            <div class="attachment-options">
+                {{btn('Camera','camera','photo_camera',kind='outline')}}{{btn('Files','files','attach_file',kind='outline')}}{{btn('Location','location','location_on',kind='outline')}}
+            </div>
+            {% endif %}
+            <div class="attachment-grid">{% for photo in app_data['photos'] %}<img src="{{photo}}"
+                                                                                   alt="Attachment {{loop.index}}"
+                                                                                   data-class="image"
+                                                                                   data-semantic="attachment_{{loop.index}}">{%
+                endfor %}
+            </div>
+            {% elif state=='business_details_sheet' %}<h3>{{app_data['offers'][0]['company']}}</h3>
+            <p>{{icon('verified','business_verification')}} Verified business</p>
+            <p>Business RCS conversation · Notifications enabled</p>
+            {{btn('Unsubscribe','business_unsubscribe')}}{{btn('Block & report spam','business_block','block')}}
+            {% elif state=='resend_options_sheet' %}{% for label in ['Always resend as SMS/MMS','Ask before
+            resending','Never resend automatically'] %}<label class="choice-row"><input type="radio" name="resend" {% if
+                                                                                        loop.index==2 %}checked{% endif
+                                                                                        %} data-class="checkbox"
+                                                                                        data-semantic="resend_{{loop.index}}"><span>{{label}}</span></label>{%
+            endfor %}
+            {% endif %}
+        </div>
+        <footer class="sheet-footer">{{btn('Cancel','cancel_sheet')}}{{btn('Done' if state in
+            ['notifications_sheet','account_sheet','image_viewer_sheet'] else 'Confirm','confirm_sheet',kind='filled')}}
+        </footer>
+        <div class="sheet-scroll-track">
+            <div class="sheet-scroll-thumb" data-class="slider" data-semantic="dialog_scroll_thumb"
+                 aria-label="Dialog scroll position"></div>
+        </div>
+    </section>
+</div>

@@ -1,0 +1,75 @@
+{% set mode=ff.popup_mode %}{% set s=ff.state %}{% if mode=='modal' %}
+<div class="popup-overlay" data-occluder="false">{% endif %}
+    <section id="popup_root" data-popup-root="true"
+             class="popup {{'cookie' if mode=='cookie_side' else 'menu' if mode=='menu' else 'tooltip' if mode=='tooltip' else 'panel' if mode=='panel' else ''}}"
+             data-class="{{'dialog' if mode=='modal' else 'card'}}" data-semantic="popup_root"
+             data-occluder="{{'false' if mode=='modal' or mode.startswith('cookie') else 'true'}}"
+             data-annotation-skip="false" role="{{'dialog' if mode=='modal' else 'region'}}"
+             aria-label="{{s|replace('_',' ')|title}}" {% if mode=='modal' %}aria-modal="true" {% endif %}>
+        <header class="popup-head"><h2>{{'Cookie preferences' if mode.startswith('cookie') else s|replace('_','
+            ')|title}}</h2>{{btn('close','popup_close',annotate=false)}}
+        </header>
+        <div class="popup-body" data-semantic="popup_body">
+            {% if mode.startswith('cookie') %}<p>This synthetic app host uses essential cookies and optional analytics.
+            Consent is an added test scenario.</p>{{check('cookie_essential','Essential
+            cookies',True)}}{{check('cookie_analytics','Analytics',False)}}{{check('cookie_ads','Advertising',False)}}
+            {% elif s=='completion_menu' %}{% for label in
+            ['summarise()','summary()','sum()','summarize_region()','subset()']
+            %}{{btn('functions','completion_'~loop.index,label)}}{% endfor %}<p class="small muted">Example R completion
+            suggestions</p>
+            {% elif s=='cell_details' %}<h3>observations[3, "station"]</h3>
+            <pre class="codebox" style="min-height:70px">{{ff.rows[2].station}}</pre>
+            {{btn('content_copy','copy_cell','Copy value')}}{{btn('terminal','cell_console','Send to Console')}}
+            {% elif s in ['restart_dialog','stop_debugging','remove_objects','discard_dialog','reset_options'] %}<p>
+            {{'Restart the R session?' if s=='restart_dialog' else 'Stop the current debugging session?' if
+            s=='stop_debugging' else 'Remove selected objects from the environment?' if s=='remove_objects' else
+            'Discard the selected changes?' if s=='discard_dialog' else 'Restore default options?'}}</p>
+            {{check('confirm_selected','Apply to selected items only',True)}}
+            {% elif s=='export_plot' %}{{select('export_format','Format','PNG')}}{{field('export_filename','File
+            name','station-plot')}}{{field('export_directory','Directory','~/station-study/figures')}}{{field('export_width','Width','1200')}}{{field('export_height','Height','800')}}{{check('export_aspect','Maintain
+            aspect ratio',True)}}
+            {% elif s=='render_options' %}{{check('render_on_save','Render on
+            Save',False)}}{{check('render_inline','Chunk Output Inline',True)}}{{check('render_viewer','Preview in
+            Viewer Pane',True)}}{{select('render_format','Output format','HTML')}}
+            {% elif s=='insert_menu' %}{% for glyph,label in
+            [('table_chart','Table'),('format_quote','Citation'),('functions','Equation'),('info','Callout'),('code','Code
+            chunk'),('link','Link')] %}{{btn(glyph,'insert_'~loop.index,label)}}{% endfor %}
+            {% elif s=='history_menu' %}{{btn('terminal','history_menu_console','Send to
+            Console')}}{{btn('code','history_menu_source','Send to Source')}}{{btn('save','history_menu_save','Save
+            history')}}{{btn('delete_outline','history_menu_delete','Remove selected')}}
+            {% elif s=='new_connection'
+            %}{{select('connection_driver','Driver','SQLite')}}{{field('connection_path','Database
+            file','data/station-study.sqlite')}}{{check('connection_readonly','Read
+            only',True)}}{{btn('play_arrow','connection_test','Test connection',variant='outlined')}}
+            {% elif s=='install_packages' %}{{select('install_source','Install
+            from','Repository')}}{{field('install_names','Packages','ggplot2,
+            dplyr')}}{{field('install_library','Library','Project library')}}{{check('install_dependencies','Install
+            dependencies',True)}}
+            {% elif s=='commit_dialog' %}<label class="field">Commit message<textarea data-class="input_field"
+                                                                                      data-semantic="commit_message">Add reproducible station summary and missing-value handling.</textarea></label>{{check('commit_amend','Amend
+            previous commit',False)}}<p>Selected files: analysis.R, report.qmd</p>
+            {% elif s=='terminal_menu' %}{{btn('add','terminal_menu_new','New
+            terminal')}}{{btn('content_copy','terminal_menu_copy','Copy
+            output')}}{{btn('delete_sweep','terminal_menu_clear','Clear
+            terminal')}}{{btn('close','terminal_menu_close','Close terminal')}}
+            {% elif s=='launch_job' %}{{field('job_script','R script','analysis.R')}}{{field('job_directory','Working
+            directory','~/station-study')}}{{check('job_environment','Run with a copy of the global
+            environment',False)}}{{check('job_import','Import results',True)}}
+            {% elif s=='new_folder' %}{{field('new_folder_name','Folder
+            name','results')}}{{field('new_folder_parent','Parent directory','~/station-study')}}
+            {% elif s=='create_dialog' %}{{field('create_dialog_name','Project
+            name','station-study')}}{{field('create_dialog_directory','Directory','~/projects')}}{{check('create_dialog_git','Create
+            a Git repository',True)}}{{check('create_dialog_renv','Use renv',True)}}
+            {% elif s=='build_options' %}{{field('build_package_directory','Package
+            directory','~/station-study')}}{{check('build_roxygen','Generate documentation with
+            roxygen',True)}}{{check('build_tests','Run tests during check',True)}}{{field('build_arguments','Additional
+            arguments','--no-manual')}}
+            {% endif %}
+        </div>
+        <footer class="popup-foot" data-semantic="popup_footer">{{action('popup_cancel','Reject optional' if
+            mode.startswith('cookie') else 'Cancel',variant='text')}}{{action('popup_confirm','Accept all' if
+            mode.startswith('cookie') else 'Done',True)}}
+        </footer>
+    </section>
+    {% if mode=='modal' %}
+</div>{% endif %}

@@ -1,0 +1,91 @@
+{% set s=app_data.state %}{% set layout=app_data.layout %}
+{% if layout=='notes_scan' %}
+<section class="camera-scene" data-class="section" data-semantic="document_scanner"><img src="{{app_data.photos[0]}}"
+                                                                                         alt="Illustrative camera background"
+                                                                                         data-class="image"
+                                                                                         data-semantic="scan_background"><span
+        class="scene-label">{{'Auto' if s in ['scanning','detected'] else 'Review Scan'}}</span>
+    <div class="scan-page" data-class="image" data-semantic="detected_paper"><h3>{{app_data.hero.title}}</h3>{% for p in
+        app_data.paragraphs[:3] %}<p>{{p}}</p>{% endfor %}
+    </div>
+    <div class="camera-controls"><p>{{'Position document in view' if s=='scanning' else 'Drag corners to adjust' if
+        s=='crop' else 'Document detected'}}</p>
+        <div class="control-row" data-class="section"><div data-class="button">{{btn('','scan_capture','camera',kind='outline')}}</div> {{btn('Retake','retake')}}{{btn('Save
+            (3)','save_scans',kind='filled')}}
+        </div>
+    </div>
+</section>
+{% elif layout=='notes_folders' %}<h2>Folders</h2><input class="searchbox" data-class="search_bar"
+                                                         data-semantic="folder_search" placeholder="Search">
+<div class="record-list">{% for f in app_data.folders %}
+    <article class="record {{'chosen' if app_data.selected and loop.first else ''}}" data-class="card"
+             data-semantic="folder_{{loop.index}}">{{icon('folder','folder_icon_'~loop.index)}}
+        <div><h3>{{f.name}}</h3>{% if s=='expanded' and loop.index==1 %}<p>Work → Research → Drafts</p>{% endif %}</div>
+        <small>{{f.count}}</small>{{btn('','open_folder_'~loop.index,'chevron')}}
+    </article>
+    {% else %}
+    <div class="empty-state">No folders</div>
+    {% endfor %}
+</div><h3 class="section-heading">Tags</h3>
+<div class="tag-cloud">{% for tag in ['work','personal','research','travel']
+    %}{{btn('#'~tag,'tag_'~tag,kind='outline')}}{% endfor %}
+</div>
+{% elif layout=='notes_editor' %}
+<article class="paper" data-class="card" data-semantic="note_document"><small>December 6, 2026 at 9:41 AM</small>
+    <h2>{{app_data.hero.title}}</h2>
+    <div class="tag-cloud"><span data-class="chip" data-semantic="note_tag">#research</span></div>
+    {% if s=='attachment' %}<img src="{{app_data.hero.image}}" alt="Note attachment" data-class="image"
+                                 data-semantic="note_attachment">{% endif %}{% for p in app_data.paragraphs %}<h3>
+        {{['Overview','Observations','Next steps'][loop.index0%3]}}</h3>
+    <p>{{p}}</p>{% if s=='checklist' %}<label class="setting-line"><input type="checkbox" {{'checked' if loop.index%3==0
+        else ''}} data-class="checkbox" data-semantic="checklist_{{loop.index}}"><span>{{app_data.records[loop.index].subtitle}}</span></label>{%
+    elif s=='table' and loop.index%3==0 %}
+    <table>
+        <tr>
+            <td>Task</td>
+            <td>Owner</td>
+            <td>Status</td>
+        </tr>
+        {% for r in app_data.records[loop.index:loop.index+3] %}
+        <tr>
+            <td>{{r.title}}</td>
+            <td>{{r.person}}</td>
+            <td>In progress</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% endif %}{% if app_data.promotions and loop.index in [3,8] %}{% include 'promotion.html' %}{% endif %}{% endfor %}
+</article>
+{% elif layout=='notes_collaboration' %}<h2>Activity</h2>
+<div class="tag-cloud">{{btn('All
+    Activity','activity_all',kind='outline')}}{{btn('Mentions','activity_mentions',kind='outline')}}{{btn('Highlights','activity_changes',kind='outline')}}
+</div>{% for r in app_data.records[:40] %}
+<article class="record {{'chosen' if app_data.selected and loop.index<4 else ''}}" data-class="card"
+         data-semantic="activity_{{r.id}}"><span class="avatar" data-class="avatar"
+                                                 data-semantic="collaborator_{{r.id}}">{{r.person[0]}}</span>
+    <div><h3>{{r.person}}</h3>
+        <p>{{'Mentioned you in' if s=='mentions' else 'Changed checklist in' if s=='changes' else 'Edited'}}
+            {{r.title}}</p><small>{{r.date}}</small></div>
+</article>{% endfor %}
+{% else %}<h2>{{'Tags' if layout=='notes_tags' else 'Notes'}}</h2><input class="searchbox" data-class="search_bar"
+                                                                         data-semantic="notes_search"
+                                                                         placeholder="Search notes"
+                                                                         value="{{app_data.query}}">{% if layout=='notes_tags' %}
+<div class="tag-cloud">{% for t in ['work','research','personal','travel'] %}{{btn('#'~t,'filter_tag_'~t,kind='filled'
+    if (s=='work' and t=='work') or (s=='multiple' and t in ['work','research']) else 'outline')}}{% endfor %}<p>
+        {{'Exclude #work' if s=='excluded' else 'Match any selected tag'}}</p>
+</div>{% endif %}{% if app_data.selected %}
+<div class="selection-summary">{{app_data.records|selectattr('selected')|list|length}} Selected
+    {{btn('Move','move_notes','folder')}}{{btn('Delete','delete_notes','trash')}}
+</div>{% endif %}
+<div class="{{'records-grid' if app_data.grid else 'record-list'}}">{% for r in app_data.records %}
+    <article class="record {{'chosen' if r.selected else ''}}" data-class="card" data-semantic="note_{{r.id}}">{% if
+        r.selected %}<input type="checkbox" checked data-class="checkbox" data-semantic="note_selection_{{r.id}}"
+                            aria-label="Select note">{% endif %}
+        <div><h3>{{r.title}}</h3>
+            <p>{{r.date}} · {{r.subtitle}}</p><small>#{{r.tag}}</small></div>
+        {% if loop.index%4==0 %}<img src="{{r.image}}" class="record-thumb" alt="Note thumbnail" data-class="image"
+                                     data-semantic="note_thumbnail_{{r.id}}">{% endif %}
+    </article>
+    {% if app_data.promotions and loop.index in [8,24,48] %}{% include 'promotion.html' %}{% endif %}{% endfor %}
+</div>{% endif %}

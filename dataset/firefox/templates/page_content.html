@@ -1,0 +1,118 @@
+{% set p=app_data.page %}{% set s=app_data.state %}
+{% from 'content_macros.html' import sponsor,story_grid %}
+{% if p in ['new_tab','private'] %}
+<section class="hero {{ 'private-hero' if p=='private' }}" data-class="section" data-semantic="home_hero">
+ <div class="brand-row">{{ brand('hero_firefox_logo') }}<h1>{{ 'Private Browsing' if p=='private' else 'Firefox' }}</h1></div>
+ <p>{{ 'Search in a private window. Your downloads and bookmarks are still saved.' if p=='private' else 'Pick up where you left off or discover something new.' }}</p>
+ {{ input('Search the web','newtab_search','weekend rail trips' if s=='search_ready' else '',true) }}
+ {% if p=='private' %}{{ btn('Learn about private browsing','article','private_help','outline') }}{% else %}{{ btn('Customize','settings','customize_home','outline') }}{% endif %}
+</section>
+{% else %}
+<section class="heading" data-class="section" data-semantic="page_heading">
+ <div><p class="muted">Firefox / {{ app_data.title }}</p><h1>{{ app_data.title }}</h1></div>
+ {{ btn('Help','article','page_help','outline') }}
+</section>
+{% endif %}
+{{ tabs(app_data.labels,'page_modes',app_data.state_index) }}
+
+{% if p=='new_tab' %}
+{% if s!='stories' %}
+<h2>{{ 'Recent activity' if s=='recent' else 'Shortcuts' }}</h2>
+<div class="shortcuts">
+{% for label in app_data.sites %}
+<article class="shortcut" data-class="card" data-semantic="shortcut_{{ loop.index }}">
+<div class="shortcut-symbol" data-class="logo" data-semantic="shortcut_logo_{{ loop.index }}">{{ label[:2]|upper }}</div>
+{{ btn(label,key='shortcut_open_'~loop.index) }}
+{% if loop.index in [2,6,10] %}{{ badge('Sponsored','shortcut_sponsor_'~loop.index) }}{% endif %}
+{{ ib('more_horiz','shortcut_options_'~loop.index) }}
+</article>{% endfor %}
+</div>
+{% endif %}
+<h2>Recommended stories</h2>
+{{ story_grid(app_data.stories[4:10] if s=='stories' else app_data.stories[:6],'home_story') }}
+{{ sponsor('home_inline_ad') }}
+{{ story_grid(app_data.stories[6:],'more_story') }}
+{% elif p=='private' %}
+<section class="panel" data-class="section" data-semantic="private_summary"><h2>{{ 'Search privately' if s=='search_ready' else 'What Private Browsing saves' }}</h2><p>Browsing history and temporary site data from this window are cleared when you close it. Bookmarks and downloaded files remain.</p>{{ btn('Review privacy settings','settings','private_settings','outline') }}</section>
+<div class="story-grid">{% for label in ['Local browsing history','Cookies and site data','Downloads and bookmarks','Tracking protection','Private windows','Search suggestions'] %}<article class="panel" data-class="card" data-semantic="private_topic_{{ loop.index }}">{{ icon('lock','private_icon_'~loop.index) }}<h3>{{ label }}</h3><p>{{ 'Learn how this setting affects your browsing session.' if s=='privacy_tips' else 'See what is kept on this device after a private window closes.' }}</p>{{ btn('Learn more','chevron_right','private_tip_'~loop.index) }}</article>{% endfor %}</div>
+{% elif p=='search' %}
+{{ input('Search','result_query','weekend rail trips',true) }}
+<div class="actions">{{ btn('Search tools','filter_list','search_tools','outline') }}{{ btn('Any time','expand_more','search_date','outline') }}{{ btn('Safe search','expand_more','safe_search','outline') }}</div>
+{{ sponsor('search_ad',1) }}
+{% if s=='images' %}{{ story_grid(app_data.stories,'image_result') }}
+{% else %}{% for story in app_data.stories %}<article class="panel" data-class="card" data-semantic="result_{{ loop.index }}">
+<p class="muted">{{ story.source }} · example.invalid / travel</p><h3>{{ story.title }}</h3><p>{{ 'Local news and travel notes from the past week.' if s=='news' else 'Compare routes, explore illustrated maps, and find ideas for a relaxed weekend away.' }}</p>{{ btn('Open result','arrow_forward','result_action_'~loop.index) }}</article>{% endfor %}{% endif %}
+{% elif p in ['article','reader'] %}
+{% if p=='reader' %}<div class="actions">{{ ib('article','reader_style') }}{{ ib('volume','reader_listen') }}{{ ib('settings','reader_settings') }}</div>{% endif %}
+<article class="article-copy {{ 'sepia' if s=='sepia_article' else 'article-dark' if s=='dark_article' }}" data-class="section" data-semantic="article_body">
+<p class="muted">The Weekend Edition / Travel</p><h2>{{ app_data.stories[0].title }}</h2><p>By Morgan Lee · 8 min read</p>
+<img src="{{ app_data.stories[0].image }}" alt="Illustrated landscape" data-class="image" data-semantic="article_illustration">
+{% if s!='related' %}{% for title in ['Start with the timetable','Find the market square','Leave an afternoon free','Walk the river path','Travel light','Plan your return'] %}
+<h3>{{ title }}</h3><p>Begin at the old station and follow the signs toward town. The route is easy to explore on foot, with time to stop for coffee, browse the bookshop, and take in the view from the footbridge.</p>{% endfor %}{% endif %}
+</article>
+{% if p=='article' %}{{ sponsor('article_mid_ad',1) }}<h2>From the same edition</h2>{{ story_grid(app_data.stories[2:8],'related_story') }}{% endif %}
+{% elif p in app_data.preferences %}
+<div class="manager-layout">
+<nav class="panel side" data-class="navigation_bar" data-semantic="settings_sidebar">
+{% for label in ['General','Home','Search','Privacy & Security','Sync','Extensions & Themes','Firefox Support'] %}{{ btn(label,'settings','settings_nav_'~loop.index) }}{% endfor %}
+</nav>
+<div>
+{{ input('Find in Settings','settings_search','',true) }}
+{% if p=='sync' %}<section class="panel" data-class="card" data-semantic="sync_account_status"><h2>{{ 'Sync is off' if s=='disconnected' else 'Signed in as reader@example.invalid' }}</h2><p>{{ 'Studio laptop and travel phone' if s=='devices' else 'Keep your browsing data available across devices.' }}</p>{{ btn('Connect account' if s=='disconnected' else 'Sync now','refresh','sync_status_action','outline') }}</section>{% endif %}
+{% if p=='home_settings' and s=='blank_page' %}<section class="panel" data-class="card" data-semantic="blank_home_settings"><h2>Blank page selected</h2><p>New tabs open without shortcuts or stories.</p></section>{% endif %}
+{% if p=='privacy' %}<div class="actions">{% for label in ['Standard','Strict','Custom'] %}{{ btn(label,key='tracking_level_'~loop.index,kind='filled' if loop.index0==app_data.state_index else 'outline') }}{% endfor %}</div>{% endif %}
+{% for group,a,b in app_data.preferences[p] %}
+<section class="panel" data-class="section" data-semantic="preference_group_{{ loop.index }}">
+<h2>{{ group }}</h2><p class="muted">Manage how Firefox handles this feature.</p>
+{{ check(a,'pref_a_'~loop.index,(loop.index+app_data.state_index)%2==0) }}{{ check(b,'pref_b_'~loop.index,loop.index%2==1) }}
+{% if p=='home_settings' and s=='custom_urls' and loop.first %}{{ input('Homepage URL','home_custom_url','https://studio.example.invalid/') }}{% endif %}
+{% if p=='general' and s=='applications' and loop.index==3 %}{{ input('Download folder','download_path','Downloads') }}{% endif %}
+{{ btn('Manage settings','settings','manage_pref_'~loop.index,'outline') }}
+</section>{% endfor %}
+</div></div>
+{% elif p in app_data.lists %}
+{% set heading,desc,action,glyph,items=app_data.lists[p] %}
+<div class="manager-layout">
+<nav class="panel side" data-class="navigation_bar" data-semantic="manager_sidebar">
+{% for label in app_data.labels %}{{ btn(label,glyph,'manager_nav_'~loop.index) }}{% endfor %}
+{{ btn('Options','settings','manager_options') }}
+</nav><div>
+<h2>{{ heading }}</h2><p>{{ desc }}</p>
+{{ input('Search '~app_data.title,'manager_search','',true) }}
+<div class="actions">{{ btn('Sort','expand_more','manager_sort','outline') }}{{ btn('Manage', 'settings','manager_manage','outline') }}</div>
+{% set rows=items|reverse|list if app_data.state_index==1 else items[2:] if app_data.state_index==2 else items %}
+{% for label in rows %}
+<article class="item-row panel" data-class="card" data-semantic="manager_row_{{ loop.index }}">
+{{ icon(glyph,'manager_icon_'~loop.index) }}
+<div class="item-info"><h3>{{ label }}</h3><p class="muted">{% if p=='downloads' %}{{ 'In progress' if s=='in_progress' else 'Completed' }} · {{ loop.index*4 }} MB
+{% elif p=='passwords' %}Demo login · learner@example.invalid {% if s=='alerts' %}{{ badge('Review password','password_alert_'~loop.index) }}{% endif %}
+{% elif p=='addons' %}{{ 'Theme' if s=='themes' else 'Recommended add-on' if s=='recommendations' else 'Installed extension' }} · version 1.{{ loop.index }}
+{% elif p=='history' %}example.invalid · {{ 'Yesterday' if s=='yesterday' else 'Last week' if s=='last_week' else (loop.index*5)~' minutes ago' }}
+{% elif p=='bookmarks' %}{{ {'toolbar':'Bookmarks Toolbar','other':'Other Bookmarks','mobile':'Mobile Bookmarks'}.get(s,'Bookmarks Toolbar') }} · example.invalid
+{% elif p=='firefox_view' %}{{ 'Open on this device' if s=='open_tabs' else 'Closed tab · recoverable' if s=='recently_closed' else 'Recently visited' }} · example.invalid
+{% else %}example.invalid · {{ loop.index*5 }} minutes ago{% endif %}</p>
+{% if p=='downloads' and s=='in_progress' %}<progress value="{{ loop.index*10 }}" max="100" data-class="progress_bar" data-semantic="download_progress_{{ loop.index }}"></progress>{% endif %}</div>
+{% if p=='addons' %}{{ toggle('Enabled','addon_enable_'~loop.index,loop.index%2==0) }}{% endif %}
+{{ btn(action,key='manager_action_'~loop.index) }}{{ ib('more_horiz','manager_more_'~loop.index) }}
+</article>{% endfor %}
+</div></div>
+{% elif p=='protections' %}
+<section class="panel" data-class="section" data-semantic="tracking_dashboard"><h2>Trackers blocked</h2><p>Illustrative protection activity · {{ app_data.state_label }}</p>
+<div class="chart" data-class="image" data-semantic="tracking_chart" role="img" aria-label="Sample tracking protection bar chart">
+{% for i in range(7) %}<div style="height:{{ 26+(i*23+app_data.state_index*13)%90 }}px"></div>{% endfor %}
+</div></section>
+{% for label in ['Social media trackers','Cross-site tracking cookies','Tracking content','Fingerprinters','Cryptominers'] %}<section class="panel" data-class="card" data-semantic="tracker_{{ loop.index }}"><h3>{{ label }}</h3><p>{{ 24*loop.index }} blocked this period</p>{{ btn('View details','chevron_right','track_detail_'~loop.index) }}</section>{% endfor %}
+{% elif p=='pdf' %}
+<div class="actions pdf-tools" data-class="app_bar" data-semantic="pdf_tools">{{ ib('menu','pdf_sidebar') }}{{ input('Page','pdf_page','1') }}<span>of 12</span>{{ ib('add','pdf_zoom_in') }}{{ ib('edit','pdf_annotate') }}{{ ib('download','pdf_download') }}{{ btn('Print','article','pdf_print','outline') }}</div>
+<div class="manager-layout"><aside class="panel side" data-class="section" data-semantic="pdf_outline">
+{% if s=='first_page' %}<p>Page 1 of 12 · Field Guide</p>{{ btn('Show page thumbnails','article','pdf_show_thumbnails','outline') }}{% elif s=='thumbnails' %}{% for story in app_data.stories[:5] %}<img src="{{ story.image }}" alt="Page thumbnail" data-class="image" data-semantic="pdf_thumbnail_{{ loop.index }}">{{ btn('Page '~loop.index,key='pdf_thumbnail_page_'~loop.index) }}{% endfor %}{% else %}{% for label in ['Introduction','Field notes','Route maps','Reading list','Appendix'] %}{{ btn(label,'article','pdf_outline_'~loop.index) }}{% endfor %}{% endif %}
+</aside><div>{% for story in app_data.stories[:3] %}<article class="pdf-sheet panel" data-class="card" data-semantic="pdf_sheet_{{ loop.index }}"><p>FIELD GUIDE · {{ loop.index }}</p><h2>{{ story.title }}</h2><img src="{{ story.image }}" alt="Field guide illustration" data-class="image" data-semantic="pdf_art_{{ loop.index }}"><p>Use these notes to prepare a route and record what you find along the way.</p></article>{% endfor %}</div></div>
+{% elif p=='developer_tools' %}
+<section class="panel" data-class="section" data-semantic="dev_page"><h2>Studio Dashboard</h2><p>Project activity and document updates</p>{{ story_grid(app_data.stories[:3],'studio_card') }}</section>
+<section class="panel" data-class="section" data-semantic="devtools_dock"><div class="actions">{{ btn('Pick an element','search','dev_pick') }}{{ btn('Responsive Design','settings','dev_responsive') }}{{ ib('more_horiz','dev_menu') }}</div>
+{{ input('Filter '~app_data.state_label,'dev_filter','',true) }}
+{% for i in range(14) %}<p class="code-line">{{ '%02d'|format(i+1) }} · {{ 'GET /assets/story-'~i~'.svg · 200 · '~(17+i)~' ms' if s=='network' else 'INFO · Workspace module '~i~' loaded' if s=='console' else '<article class="workspace-card" data-index="'~i~'">' }}</p>{% endfor %}
+</section>
+{% endif %}
+{{ sponsor('footer_ad_one',0) }}
+{{ sponsor('footer_ad_two',2) }}

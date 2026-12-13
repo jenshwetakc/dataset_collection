@@ -1,0 +1,82 @@
+{% set s=app_data.state %}{% set layout=app_data.layout %}
+{% if layout=='files_browse' %}<h2>Browse</h2><input class="searchbox" placeholder="Search files"
+                                                     data-class="search_bar" data-semantic="files_search">
+<div class="split-view">
+    <aside class="sidebar" data-class="section"><h3>Favorites</h3>{% for name in ['Downloads','Research','Work'] %}<p>
+        {{btn(name,'favorite_'~loop.index,'folder')}}</p>{% endfor %}
+    </aside>
+    <div><h3 class="section-heading">Locations {{btn('Edit','edit_locations')}}</h3>
+        <div class="record-list">{% for name,symbol in [('iCloud Drive','cloud'),('On My
+            iPhone','device'),('Shared','group'),('Recently Deleted','trash')] %}
+            <article class="record {{'chosen' if app_data.selected and loop.first else ''}}" data-class="card"
+                     data-semantic="location_{{loop.index}}">{{icon(symbol,'location_icon_'~loop.index)}}
+                <div><h3>{{name}}</h3>
+                    <p>{{'Waiting for network' if s=='offline' else 'Available'}}</p>{% if s=='expanded' and loop.first
+                    %}<p>Documents · Projects · Downloads · Scans</p>{% endif %}
+                </div>
+                {{btn('','location_open_'~loop.index,'chevron')}}
+            </article>
+            {% endfor %}
+        </div>
+        <h3 class="section-heading" >Tags</h3>
+        <div class="tag-cloud" data-class="section">{% for t in ['Red','Orange','Yellow','Green','Blue','Purple','Work']
+            %}{{btn(t,'tag_'~t,'tag',kind='outline')}}{% endfor %}
+        </div>
+    </div>
+</div>
+{% elif layout=='files_preview' %}
+<div class="control-row"><span>{{app_data.hero.name}}</span>{{btn('','preview_markup','edit')}}{{btn('','preview_share','share')}}
+</div>{% if s=='thumbnails' %}
+<div class="thumbnail-pages">{% for r in app_data.records[:24] %}
+    <article class="mini-paper" data-class="card" data-semantic="page_thumbnail_{{r.id}}"><strong>Page
+        {{loop.index}}</strong>
+        <p>{{r.subtitle}}</p></article>
+    {% endfor %}
+</div>{% else %}{% for r in app_data.records[:12] %}
+<article class="paper" data-class="card" data-semantic="document_page_{{r.id}}"><small>Page {{loop.index}} of 12</small>
+    <h2>{{r.title}}</h2>{% if s=='page_selected' and loop.index==2 %}<p class="selection-summary"
+                                                                        data-class="selection_indicator"
+                                                                        data-semantic="selected_page">Selected page</p>
+    {% endif %}<p>{{r.body[0]}}</p><img src="{{r.image}}" alt="Document illustration" data-class="image"
+                                        data-semantic="document_image_{{r.id}}">
+    <p>{{r.body[1]}}</p>{% if s=='markup' %}<p style="border:3px solid #b86b00;border-radius:40%;padding:12px">
+        {{r.subtitle}}</p>{% endif %}
+</article>{% endfor %}{% endif %}
+{% else %}<h2>{{app_data.title}}</h2><input class="searchbox" data-class="search_bar" data-semantic="file_search"
+                                            value="{{app_data.query}}" placeholder="Search files">
+<div class="control-row"><span>{{app_data.records|length}} items · {{'Size' if s=='sorted_size' else 'Date'}}</span>{{btn('','view_options','grid'
+    if not app_data.grid else 'list')}}{{btn('Select','select_files')}}
+</div>{% if s in ['syncing','offline','failed','restored'] %}
+<div class="selection-summary" data-class="badge" data-semantic="file_status">{{'Uploading 12 items…' if s=='syncing'
+    else 'No internet connection' if s=='offline' else 'Download failed · Tap to retry' if s=='failed' else '3 items
+    recovered'}}
+</div>{% endif %}{% if layout=='files_tags' %}
+<div class="tag-cloud">{% for tag in ['work','research','travel','personal']
+    %}{{btn(tag,'tag_filter_'~tag,'tag',kind='filled' if s in ['work','multiple'] and tag=='work' else 'outline')}}{%
+    endfor %}<small>{{'Exclude work' if s=='excluded' else 'Match selected tags'}}</small>
+</div>{% endif %}{% if app_data.selected %}
+<div class="selection-summary">{{app_data.records|selectattr('selected')|list|length}} Selected
+    {{btn('Share','share_selected','share')}}{{btn('Move','move_selected','folder')}}{{btn('Delete','delete_selected','trash')}}
+</div>{% endif %}
+<div class="{{'records-grid' if app_data.grid else 'record-list'}}">{% for r in app_data.records %}
+    <article class="record {{'chosen' if r.selected else ''}}" data-class="card" data-semantic="file_{{r.id}}">{% if
+        r.selected %}<input type="checkbox" checked aria-label="Select {{r.name}}" data-class="checkbox"
+                            data-semantic="file_selected_{{r.id}}">{% endif %}{% if r.ext in ['jpg','pdf'] %}<img
+                src="{{r.image}}" class="record-thumb" alt="Fictional file thumbnail" data-class="image"
+                data-semantic="file_thumbnail_{{r.id}}">{% else %}{{icon('folder' if r.ext=='zip' else 'mic' if
+        r.ext=='m4a' else 'document','file_type_'~r.id)}}{% endif %}
+        <div><h3>{{r.name}}</h3>
+            <p>{{r.date}} · {{r.size}}</p>{% if layout=='files_shared' %}<small>Shared by {{r.person}}</small>{% elif
+            layout=='files_deleted' %}<small>Deleted {{loop.index%29+1}} days ago</small>{% else %}<small>{{r.tag}} ·
+                {{r.ext|upper}}</small>{% endif %}{% if layout=='files_downloads' and s in ['downloading','paused'] and
+            loop.index<5 %}
+            <progress value="{{r.progress}}" max="100" data-class="progress_bar"
+                      data-semantic="download_progress_{{r.id}}"></progress>
+            <small>{{r.progress}}% · {{'Paused' if s=='paused' else 'Downloading'}}</small>{% endif %}
+        </div>
+        {{btn('','file_actions_'~r.id,'more')}}
+    </article>
+    {% if app_data.promotions and loop.index in [7,22,43] %}{% include 'promotion.html' %}{% endif %}{% else %}
+    <div class="empty-state">No items</div>
+    {% endfor %}
+</div>{% endif %}

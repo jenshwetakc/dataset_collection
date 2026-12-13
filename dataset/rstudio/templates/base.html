@@ -1,0 +1,444 @@
+{% macro badge(key,label) %}<span class="badge" data-class="badge"
+                                  data-semantic="{{key}}">{{label}}</span>{% endmacro %}
+{% set show_keyboard=ff['keyboard_visible'] and (viewport['width']<=700 or viewport.get('name')=='mobile_landscape') %}
+{% macro icon(name,key,size=20) -%}<span class="material-symbols-rounded icon-glyph" style="--icon-size:{{size}}px"
+                                         data-class="icon" data-semantic="{{key}}" data-icon-size="{{size}}"
+                                         aria-hidden="true">{{name}}</span>{%- endmacro %}
+{% macro btn(name,key,label='',annotate=true,variant='text') -%}
+<button type="button"
+        class="{{'icon-button' if not label else 'label-button'}} {{'primary' if variant=='filled' else 'outlined-button' if variant=='outlined' else 'text-button'}}"
+        data-button-style="{{variant}}" {% if annotate and variant!='text' %}data-button-bounds="visible" {% endif %}
+        data-btn-annotate="{{'true' if annotate else 'false'}}" data-action-key="{{key}}" {% if annotate and
+        variant!='text' %}data-class="button" data-semantic="{{key}}" {% endif %}
+        aria-label="{{label or key|replace('_',' ')}}"><span class="button-content" {% if annotate and variant=='text'
+                                                             %}data-class="button" data-semantic="{{key}}"
+                                                             data-tight-button="true" {% endif %}><span
+        class="glyph-wrap">{{icon(name,key ~ '_icon')}}</span>{% if label %}<span>{{label}}</span>{% endif %}</span>
+</button>{%- endmacro %}
+{% macro action(key,label,primary=false,variant='outlined') -%}{% set style='filled' if primary else variant %}
+<button type="button"
+        class="action {{'primary' if style=='filled' else 'text-button' if style=='text' else 'outlined-button'}}"
+        data-button-style="{{style}}" {% if style!='text' %}data-button-bounds="visible" {% endif %}
+        data-action-key="{{key}}" {% if style!='text' %}data-class="button" data-semantic="{{key}}" {% endif %}><span
+        class="button-content" {% if style=='text' %}data-class="button" data-semantic="{{key}}"
+        data-tight-button="true" {% endif %}>{{label}}</span></button>{%- endmacro %}
+{% macro select(key,label,value) -%}
+<button type="button" class="select-button" data-button-style="outlined" data-button-bounds="visible"
+        data-class="button" data-semantic="{{key}}" aria-label="{{label}}" data-action-key="{{key}}"><span
+        class="button-content"><span>{{value}}</span>{{icon('expand_more',key ~ '_arrow')}}</span>
+</button>{%- endmacro %}
+{% macro field(key,label,value='') -%}<label class="field">{{label}}<input value="{{value}}" data-class="input_field"
+                                                                           data-semantic="{{key}}"></label>{%- endmacro %}
+{% macro check(key,label,on=false) -%}<label class="row"><input class="native-check" type="checkbox" {{'checked' if on
+    else ''}} aria-label="{{label}}"><span class="check {{'on' if on else ''}}" data-class="checkbox"
+                                           data-semantic="{{key}}">{{'✓' if on else ''}}</span>{{label}}</label>{%- endmacro %}
+{% macro toggle(key,label,on=true) -%}
+<div class="row between"><span>{{label}}</span>
+    <button role="switch" aria-checked="{{'true' if on else 'false'}}" aria-label="{{label}}"
+            class="switch {{'on' if on else ''}}" data-class="switch" data-semantic="{{key}}"><span></span></button>
+</div>{%- endmacro %}
+{% macro option(key,label,value) -%}
+<button type="button" class="option" data-button-style="outlined" data-button-bounds="visible" data-class="button"
+        data-semantic="{{key}}"><span>{{label}}</span><strong>{{value}}</strong>{{icon('expand_more',key ~ '_arrow')}}
+</button>{%- endmacro %}
+
+
+{% macro ad(key,compact=false) %}
+<aside class="ad {{'compact-ad' if compact else ''}}" data-class="card" data-semantic="{{key}}">
+    {{badge(key~'_label','Advertisement · synthetic')}}{% if ff.asset_image %}<img src="{{ff.asset_image}}"
+                                                                                   alt="Fictional sponsor"
+                                                                                   data-class="image"
+                                                                                   data-semantic="{{key}}_image">{%
+    endif %}
+    <div class="grow"><strong>Open Data Methods Workshop</strong>
+        <p class="small muted">Fictional sponsor · reproducible analysis sessions</p></div>
+    {{action(key~'_visit','Learn more',variant='outlined')}}{{btn('close',key~'_close',annotate=false)}}
+</aside>{% endmacro %}
+{% macro panetabs(key,labels) %}
+<nav class="pane-tabs" data-class="navigation_bar" data-semantic="{{key}}">{% for label in labels %}<span
+        class="pane-tab {{'active' if loop.first else ''}}" data-class="tab" data-semantic="{{key}}_tab_{{loop.index}}"
+        aria-selected="{{'true' if loop.first else 'false'}}">{{label}}</span>{% endfor %}<span class="grow"></span>{{btn('minimize',key~'_minimize',annotate=false)}}{{btn('crop_square',key~'_maximize',annotate=false)}}
+</nav>{% endmacro %}
+{% macro code(key,quarto=false) %}
+<section class="pane" data-class="section" data-semantic="{{key}}">
+    {{panetabs(key~'_tabs',['report.qmd','analysis.R','app.R'] if quarto else ['analysis.R'~(' *' if ff.state=='unsaved'
+    else ''),'report.qmd','observations'])}}
+    <div class="pane-toolbar" data-class="navigation_bar" data-semantic="{{key}}_toolbar">
+        {{btn('save',key~'_save',annotate=false)}}{{btn('find_replace',key~'_find',annotate=false)}}{{check(key~'_on_save','Render
+        on Save' if quarto else 'Source on Save',False)}}<span class="grow"></span>{{btn('play_arrow',key~'_run','Render'
+        if quarto else 'Run')}}{{btn('code',key~'_source','Source')}}
+    </div>
+    {% if ff.state=='find' %}
+    <div class="pane-toolbar" data-class="section" data-semantic="{{key}}_find_panel">
+        {{field(key~'_find_text','Find','observations')}}{{btn('expand_more',key~'_find_next',annotate=false)}}{{check(key~'_find_case','Match
+        case',False)}}
+    </div>
+    {% endif %}
+    <div class="code-scroll">
+        <ol class="code-lines">{% for line in (ff.qmd if quarto else ff.code) %}
+            <li class="{{'selected-line' if ff.state=='selection' and loop.index in [9,10,11,12] else 'debug-line' if ff.page=='debugger' and loop.index==(4 if ff.state=='step_over' else 3) else ''}}">
+                {% if ff.page=='debugger' and loop.index==3 %}<span class="breakpoint" data-class="selection_indicator"
+                                                                    data-semantic="{{key}}_breakpoint"
+                                                                    aria-label="Breakpoint"></span>{% endif %}<code
+                    class="{{'comment' if line.startswith('#') else 'keyword' if line.startswith('library') else ''}}">{{line
+                or ' '}}</code>{% if ff.state=='diagnostics' and loop.index==6
+                %}{{icon('error_outline',key~'_diagnostic_icon',16)}}{% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+    </div>
+    <footer class="pane-status" data-class="section" data-semantic="{{key}}_status">Ln {{4 if ff.page=='debugger' else
+        15}}, Col 3 · {{'Quarto' if quarto else 'R Script'}} · UTF-8
+    </footer>
+</section>{% endmacro %}
+{% macro console(key) %}
+<section class="pane" data-class="section" data-semantic="{{key}}">
+    {{panetabs(key~'_tabs',['Console','Terminal','Background Jobs'])}}
+    <div class="pane-toolbar" data-class="navigation_bar" data-semantic="{{key}}_toolbar"><span class="small">R session · ~/station-study</span><span
+            class="grow"></span>{{btn('stop',key~'_interrupt',annotate=false)}}{{btn('delete_sweep',key~'_clear',annotate=false)}}
+    </div>
+    <pre class="console-text">{% if ff.page=='console' and ff.state=='ready' %}R session ready · station-study
+Type commands at the prompt.
+&gt; <span class="caret"></span>{% else %}&gt; library(tidyverse)
+&gt; observations &lt;- read_csv("data/stations.csv")
+Rows: {{ff.rows|length}} Columns: 7
+&gt; mean(observations$pm25)
+[1] {{ff.mean_pm25}}
+{% if ff.state in ['error','diagnostics'] %}<span class="error-text">Error: object 'observation' not found</span>
+{% elif ff.state=='warning' %}<span class="warning-text">Warning: synthetic example warning; inspect input types.</span>
+{% elif ff.page=='debugger' %}Called from: summarize_region(observations, "Urban")
+Browse[1]&gt; {{'n' if ff.state=='step_over' else ''}}
+{% elif ff.state=='executing' %}Running analysis... <span class="busy">●</span>
+{% else %}&gt; print(regional_summary)
+{% for g in ff.groups %}{{g.name.ljust(10)}} {{g.mean}}
+{% endfor %}&gt; <span class="caret"></span>{% endif %}{% endif %}</pre>
+</section>{% endmacro %}
+{% macro environment(key) %}
+<section class="pane" data-class="section" data-semantic="{{key}}">
+    {{panetabs(key~'_tabs',['Environment','History','Connections','Git'])}}
+    <div class="pane-toolbar" data-class="navigation_bar" data-semantic="{{key}}_toolbar">
+        {{select(key~'_scope','Environment','summarize_region()' if ff.page=='debugger' else 'Global
+        Environment')}}{{btn('filter_alt',key~'_filter',annotate=false)}}{{btn('delete_outline',key~'_remove',annotate=false)}}
+    </div>
+    {% if ff.state=='local_environment' %}
+    <section class="notice" data-class="section" data-semantic="{{key}}_local_arguments"><strong>Function environment:
+        summarize_region()</strong>
+        <p>Arguments: data = observations; region_name = "Urban"</p>{{select(key~'_stack','Environment
+        stack','summarize_region() → Global Environment')}}
+    </section>
+    {% endif %}
+    <div class="table-scroll" data-class="table" data-semantic="{{key}}_objects">
+        <table class="object-table">
+            <thead>
+            <tr>
+                <th>Name</th>
+                <th>Value</th>
+            </tr>
+            </thead>
+            <tbody>{% if ff.state!='empty' %}
+            <tr>
+                <td>{{btn('expand_more',key~'_expand',annotate=false)}}observations</td>
+                <td>{{ff.rows|length}} obs. of 7 variables</td>
+            </tr>
+            {% if ff.state=='expanded' or ff.page=='debugger' %}{% for name in
+            ['station','region','month','temp','rain','traffic','pm25'] %}
+            <tr>
+                <td class="indent">{{name}}</td>
+                <td>{{'chr' if loop.index<3 else 'num'}} [1:{{ff.rows|length}}]</td>
+            </tr>
+            {% endfor %}{% endif %}
+            <tr>
+                <td>regional_summary</td>
+                <td>4 obs. of 3 variables</td>
+            </tr>
+            <tr>
+                <td>mean_pm25</td>
+                <td>{{ff.mean_pm25}}</td>
+            </tr>
+            <tr>
+                <td>project_name</td>
+                <td>"station-study"</td>
+            </tr>
+            {% if ff.page=='debugger' %}
+            <tr>
+                <td>region_name</td>
+                <td>"Urban"</td>
+            </tr>
+            <tr>
+                <td>subset</td>
+                <td>18 obs. of 7 variables</td>
+            </tr>
+            {% endif %}{% else %}
+            <tr>
+                <td colspan="2">Environment is empty</td>
+            </tr>
+            {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>{% endmacro %}
+{% macro plot(key,kind='scatter') %}
+<div class="plot" data-class="image" data-semantic="{{key}}" role="img"
+     aria-label="{{kind}} plot of synthetic station measurements">
+    <svg viewBox="0 0 620 360">
+        <rect width="620" height="360" fill="white"/>
+        <path d="M60 30V290H595" fill="none" stroke="#8a8f94"/>
+        {% if kind=='histogram' %}{% for n in ff.histogram %}{% set h=n/ff.hist_max*210 %}
+        <rect x="{{65+loop.index0*65}}" y="{{285-h}}" width="60" height="{{h}}" fill="#6a9fb9" stroke="white"/>
+        <text x="{{90+loop.index0*65}}" y="310" fill="#333" text-anchor="middle" font-size="12">{{loop.index0*5}}</text>
+        {% endfor %}
+        <text x="300" y="344" fill="#333" text-anchor="middle">PM2.5 sample value</text>
+        {% elif kind=='boxplot' %}{% for g in ff.boxes %}{% set x=110+loop.index0*135 %}
+        <line x1="{{x}}" y1="{{280-g.maximum*5}}" x2="{{x}}" y2="{{280-g.minimum*5}}" stroke="#334b60"/>
+        <rect x="{{x-30}}" y="{{280-g.q3*5}}" width="60" height="{{(g.q3-g.q1)*5}}" fill="#93b7cd" stroke="#334b60"/>
+        <line x1="{{x-30}}" x2="{{x+30}}" y1="{{280-g.median*5}}" y2="{{280-g.median*5}}" stroke="#334b60"
+              stroke-width="3"/>
+        <text x="{{x}}" y="310" text-anchor="middle" font-size="12" fill="#333">{{g.name}}</text>
+        {% endfor %}{% else %}{% for r in ff.rows %}
+        <circle cx="{{65+r.traffic*5.2}}" cy="{{280-r.pm25*5}}" r="{{7 if r.id==ff.selected_id else 4}}"
+                fill="{{'#ce5f62' if r.id==ff.selected_id else '#3986ac'}}" opacity=".7"/>
+        {% endfor %}
+        <text x="315" y="335" text-anchor="middle" fill="#333">Traffic index</text>
+        <text x="65" y="20" fill="#333" font-size="13">PM2.5 sample value</text>
+        {% endif %}
+    </svg>
+</div>{% endmacro %}
+{% macro output(key) %}
+<section class="pane" data-class="section" data-semantic="{{key}}">
+    {{panetabs(key~'_tabs',['Plots','Files','Packages','Help','Viewer'])}}
+    <div class="pane-toolbar" data-class="navigation_bar" data-semantic="{{key}}_toolbar">
+        {{btn('arrow_back',key~'_back',annotate=false)}}{{btn('arrow_forward',key~'_forward',annotate=false)}}{{btn('zoom_in',key~'_zoom','Zoom')}}{{btn('save_alt',key~'_export','Export')}}{{btn('delete_outline',key~'_delete',annotate=false)}}
+    </div>
+    {{plot(key~'_plot','histogram' if ff.state=='histogram' else 'boxplot' if ff.state=='boxplot' else 'scatter')}}
+</section>{% endmacro %}
+{% macro datatable(key,limit=72) %}
+<div class="table-scroll" data-class="table" data-semantic="{{key}}">
+    <table>
+        <thead>
+        <tr>
+            <th></th>
+            <th>station</th>
+            <th>region</th>
+            <th>month</th>
+            <th>temp</th>
+            <th>rain</th>
+            <th>traffic</th>
+            <th>pm25</th>
+        </tr>
+        </thead>
+        <tbody>{% for r in ff.view_rows[:limit] %}
+        <tr class="{{'selected-row' if r.id==ff.selected_id else ''}}">
+            <th>{{r.id+1}}</th>
+            <td>{{r.station}}</td>
+            <td>{{r.region}}</td>
+            <td>{{r.month}}</td>
+            <td>{{r.temp}}</td>
+            <td>{{r.rain}}</td>
+            <td>{{r.traffic}}</td>
+            <td class="{{'missing-cell' if ff.state=='missing' else ''}}">{{'NA' if ff.state=='missing' else r.pm25}}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>{% endmacro %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>RStudio / Posit · {{ff.page}}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded&display=block">
+    <style>
+        :root{{'{'}}{% for role,color in theme.semantic.items() %}--{{role|replace('_','-')}}:{{color}};{% endfor %}--clay:#355a76;--scroll-top:125px;--browser-bottom:120px;--side-bg:{{'#292825' if theme.mode=='dark' else '#eeece6'}};--canvas-bg:{{'#202124' if theme.mode=='dark' else '#f8f9fa'}};--soft-bg:{{'#33322e' if theme.mode=='dark' else '#f0eee7'}};{{'}'}}
+        *{box-sizing:border-box}html{scrollbar-width:none}html::-webkit-scrollbar{display:none}body{margin:0;padding:0 18px 0 0;background:var(--canvas-bg);color:var(--on-background);font:13px/1.45 Arial,Helvetica,sans-serif}h1,h2,h3,p{margin:0}h1,h2,.serif{font-family:Arial,Helvetica,sans-serif;font-weight:600}button,input,textarea{font:inherit;color:inherit;min-width:0}button{background:transparent;border:0;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;max-width:100%;cursor:pointer}input,textarea{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:10px;max-width:100%}textarea{resize:vertical;min-height:100px;width:100%}.row{display:flex;align-items:center;gap:10px;min-width:0}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}.stack{display:grid;gap:18px}.small{font-size:12px}.muted{color:var(--text-secondary,var(--on-surface))}.material-symbols-rounded{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;white-space:nowrap;font-feature-settings:'liga';-webkit-font-smoothing:antialiased}.icon-glyph{display:inline-block;width:var(--icon-size);height:var(--icon-size);min-width:var(--icon-size);max-width:var(--icon-size);min-height:var(--icon-size);max-height:var(--icon-size);font-size:var(--icon-size);line-height:var(--icon-size);flex:0 0 var(--icon-size);padding:0!important;margin:0!important;overflow:hidden;contain:layout paint;color:var(--icon)}.glyph-wrap{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}.button-content{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;width:max-content;max-width:100%;min-width:0;padding:0;margin:0;line-height:1.3}.icon-button{padding:7px;width:34px;height:34px;min-height:34px;flex-shrink:0;border-radius:6px}.label-button,.action{border-radius:7px}.text-button{background:transparent;border:0}.outlined-button,.select-button,.option{color:var(--on-surface);border:1px solid var(--border);background:var(--surface);border-radius:7px}.primary{background:var(--clay);border:1px solid var(--clay);color:#fff;border-radius:7px}.primary .icon-glyph{color:white}.field{display:grid;gap:7px;min-width:0}.select-button{justify-content:space-between}.check{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1.5px solid var(--border);border-radius:3px;flex:0 0 18px}.check.on{background:var(--clay);color:#fff;border-color:var(--clay)}.native-check{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.switch{width:40px;height:24px;min-height:24px;padding:2px;border-radius:20px;background:var(--border);border:0;justify-content:flex-start;flex-shrink:0}.switch>span{display:block;width:20px;height:20px;border-radius:50%;background:#fff}.switch.on{background:var(--clay);justify-content:flex-end}.option{justify-content:space-between}.system{position:sticky;top:0;z-index:70;height:24px;padding:0 12px;font-size:11px;background:var(--surface)}.brave{position:sticky;top:24px;z-index:65;background:var(--surface);border-bottom:1px solid var(--border)}.browser-tabs{display:flex;overflow:auto;gap:3px;padding:6px 8px 0;scrollbar-width:thin}.browser-tab{display:flex;align-items:center;gap:5px;flex:0 0 145px;min-width:0;padding:6px;border-radius:10px 10px 0 0;font-size:12px;background:var(--background)}.browser-tab.active{background:var(--surface);border-top:3px solid #ed6a29}.browser-tab .title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.browser-toolbar{display:flex;gap:3px;align-items:center;padding:5px 8px}.omnibox{display:flex;align-items:center;gap:6px;min-width:0;flex:1;border:1px solid var(--border);border-radius:22px;padding:3px 9px}.omnibox input{border:0;background:transparent;font-size:12px;padding:5px;min-width:0;flex:1}.pointer{position:fixed;width:24px;height:30px;line-height:0;padding:0;margin:0;display:inline-block;z-index:120;pointer-events:auto}.pointer svg{display:block;width:24px;height:30px;pointer-events:none}.scroll-track{position:fixed;right:2px;top:var(--scroll-top);bottom:8px;width:12px;border-radius:7px;background:var(--border-subtle);z-index:110;touch-action:none;cursor:pointer;min-height:45px}.scroll-thumb{position:absolute;top:0;left:1px;right:1px;min-height:32px;border-radius:7px;background:#9a8d80;cursor:grab}.scroll-label{position:fixed;right:19px;bottom:7px;z-index:111;padding:4px 8px;background:var(--surface);border:1px solid var(--border);border-radius:14px;font-size:11px}.popup-overlay{position:fixed;inset:0;top:var(--browser-bottom);background:#0006;z-index:80;display:flex;align-items:center;justify-content:center;padding:14px}.popup{position:fixed;width:min(500px,calc(100% - 30px));max-height:calc(100dvh - 30px);background:var(--surface);color:var(--on-surface);border:1px solid var(--border);border-radius:13px;display:flex;flex-direction:column;z-index:90;box-shadow:0 10px 30px #0003}.popup-overlay .popup{position:relative;max-height:calc(100dvh - var(--browser-bottom) - 30px)}.popup.panel{right:24px;top:155px;max-height:calc(100dvh - 175px)}.popup.menu{right:30px;top:165px;width:min(330px,calc(100% - 30px));max-height:calc(100dvh - 185px)}.popup.cookie{left:18px;bottom:18px}.popup.cookie.wide{left:18px;right:30px;width:auto;max-height:65dvh}.popup.notification{right:25px;bottom:22px}.popup-head,.popup-foot{padding:17px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;flex-wrap:wrap}.popup-body{padding:18px;display:grid;gap:18px;overflow:auto;min-height:0}.popup-foot{justify-content:flex-end;border-top:1px solid var(--border-subtle)}.popup.menu button{justify-content:flex-start}
+
+
+
+        .system{gap:4px}.system>.row{gap:4px;min-width:0;overflow:hidden}.bookmark-bar{display:flex;gap:3px;overflow:auto;white-space:nowrap;padding:2px 8px;border-top:1px solid var(--border-subtle);background:var(--surface);scrollbar-width:thin}.bookmark-bar button{flex-shrink:0;padding:3px 7px;min-height:26px;font-size:11px}.browser-tab.active{border-top-color:#4285f4}.app-header{padding:10px 15px;background:var(--surface);border-bottom:1px solid var(--border-subtle)}.brand{display:inline-flex;align-items:center;gap:7px;width:max-content;max-width:100%;font-size:19px;font-weight:bold}.brand-mark{background:#4b83ad;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;color:white;font-family:Georgia,serif}.app-menu,.app-tools{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-top:5px}.app-menu button{font-size:12px;padding:5px 8px}.app-tools{border-top:1px solid var(--border-subtle);padding-top:7px}.content{padding:14px;max-width:2300px;margin:auto;min-width:0}.page-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.page-heading h1{font-size:20px}.badge{display:inline-flex;background:var(--surface-variant);padding:3px 7px;border-radius:8px;font-size:11px}.ide-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:start}.ide-column{display:grid;gap:12px;min-width:0}.pane{border:1px solid var(--border-subtle);background:var(--surface);min-width:0;border-radius:4px;overflow:hidden}.pane-tabs{display:flex;gap:0;align-items:center;overflow:auto;background:var(--surface-variant);border-bottom:1px solid var(--border-subtle)}.pane-tab{padding:9px 11px;font-size:12px;white-space:nowrap;flex-shrink:0;border-right:1px solid var(--border-subtle)}.pane-tab.active{background:var(--surface);border-top:2px solid #5b8faf}.pane-tabs .icon-button{width:27px;height:27px;min-height:27px;padding:3px}.pane-toolbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--border-subtle);padding:4px 7px;font-size:11px}.pane-toolbar button{font-size:11px;min-height:28px;padding:4px 7px}.pane-toolbar .field{margin:0}.pane-status{font-size:10px;padding:5px 10px;border-top:1px solid var(--border-subtle);background:var(--surface-variant)}.code-scroll{overflow:auto;max-width:100%;background:var(--surface);padding:10px 0;min-height:340px}.code-lines{margin:0;padding:0 10px 0 55px;font:12px/1.8 'Courier New',monospace;min-width:700px}.code-lines li{position:relative;padding-left:7px;white-space:pre;min-height:22px;color:var(--on-surface)}.code-lines li::marker{color:#969b9f}.comment{color:#467d52}.keyword{color:#367c9d}.selected-line{background:#d9e9f7;color:#173a57!important}.debug-line{background:#fff1a8;color:#554710!important}.breakpoint{position:absolute;left:-37px;top:6px;width:9px;height:9px;border-radius:50%;background:#be3a3a}.console-text{padding:14px;margin:0;font:12px/1.7 'Courier New',monospace;white-space:pre-wrap;min-height:240px;overflow-wrap:anywhere}.error-text{color:#bf3e3e}.warning-text{color:#9c641e}.caret{display:inline-block;border-left:1px solid currentColor;width:1px;height:13px}.busy{color:#bb3030}.table-scroll{overflow:auto;max-width:100%;border:1px solid var(--border-subtle);background:var(--surface)}table{border-collapse:collapse;width:100%;min-width:900px;font-size:12px}th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--border-subtle);white-space:nowrap}th{background:var(--surface-variant)}.object-table{min-width:380px}.object-table td{padding:7px}.indent{padding-left:30px!important}.selected-row{background:#d9e8f4;color:#153c58}.missing-cell{background:#fce9e9;color:#af3333}.plot{background:white;min-width:0;padding:12px}.plot svg{display:block;width:100%;height:auto;aspect-ratio:620/360}.toolbar,.subtabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border:1px solid var(--border-subtle);padding:8px;background:var(--surface);margin-bottom:12px}.subtabs{border-width:0 0 1px}.field{margin:8px 0}.field input{padding:8px;width:100%}.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{background:var(--surface);border:1px solid var(--border-subtle);border-radius:4px;padding:16px;min-width:0}.card h3{font-size:15px;margin:7px 0}.ad{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px dashed #a3a8ae;background:var(--surface);padding:12px;margin:20px 0;min-width:0}.ad img{width:85px;height:60px;object-fit:cover}.compact-ad{font-size:12px}.compact-ad .grow{flex-basis:100%}.notice{border-left:4px solid #4b83ad;background:var(--surface);padding:12px;margin-bottom:15px}.notice.error{border-color:#bf4444}.long-list .list-row{padding:13px;border-bottom:1px solid var(--border-subtle)}.document{max-width:1000px;margin:auto;padding:30px;background:var(--surface);border:1px solid var(--border-subtle)}.document h2{font:30px/1.3 Georgia,serif;margin:25px 0 12px}.document p{line-height:1.8;margin:12px 0}.doc-table{margin:16px 0}.callout{border-left:4px solid #4b83ad;background:var(--surface-variant);padding:15px}.codebox{font:12px/1.7 monospace;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-variant);min-height:180px}.diff-line{font:12px/1.8 monospace;white-space:pre;min-width:650px;padding:2px 10px}.diff-add{background:#e2f1df;color:#244e29}.diff-del{background:#f9e1df;color:#742c26}.diff-selected{outline:1px solid #377ea9}.terminal-text{background:#20252b;color:#dce4e8;padding:20px;font:12px/1.8 monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:480px;margin:0}.project-nav{display:flex;gap:4px;overflow:auto;width:max-content;max-width:100%;margin-bottom:15px;align-self:start}.project-nav button{flex-shrink:0}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:15px 0}.metric strong{font-size:25px;display:block}.progress{height:10px;border-radius:6px;background:var(--border-subtle);overflow:hidden;margin:10px 0}.progress span{display:block;background:#5289ab;width:62%;height:100%}.avatar{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#d6e4ee;color:#274e6d;align-items:center;justify-content:center;flex-shrink:0}.footer{padding:20px;border-top:1px solid var(--border-subtle);font-size:12px}.empty{padding:55px 15px;text-align:center}.popup{max-height:calc(100dvh - var(--browser-bottom) - 28px)}.popup.cookie{max-height:min(65dvh,calc(100dvh - var(--browser-bottom) - 28px))}.popup.panel,.popup.menu,.popup.tooltip{top:calc(var(--browser-bottom) + 12px);right:24px;max-height:calc(100dvh - var(--browser-bottom) - 24px)}.popup.tooltip{width:min(340px,calc(100% - 35px))}.selected-outline{outline:2px solid #4b83ad;outline-offset:2px}
+        @media(min-width:2300px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.content{max-width:2600px}}
+        @media(max-width:1050px){.ide-layout{grid-template-columns:1fr}.ide-column{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}.pane-tabs{scrollbar-width:thin}}
+        @media(max-width:700px){.content{padding:10px}.app-header{padding:10px}.app-header .optional{display:none}.browser-toolbar .optional{display:none}.browser-toolbar{gap:0;padding:4px}.browser-toolbar .icon-button{width:28px;padding:3px}.document{padding:15px}.document h2{font-size:25px}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr}.popup-head,.popup-body,.popup-foot{padding:12px}.page-heading h1{font-size:18px}.toolbar .field{width:100%;min-width:0}.code-scroll{min-height:250px}.code-lines{font-size:11px}.console-text{min-height:210px}}
+    </style>
+  
+</head>
+<body id="page_document">{% set popup_mode = ff.popup_mode|default('', true) %}{% set popup_open = popup_mode not in ['', 'none', 'closed'] %}{% set blocking_popup = popup_open and popup_mode == 'modal' %}
+<div class="system row between" data-class="status_bar" data-semantic="system_chrome"
+     data-occluder="{{ 'false' if popup_open else 'true' }}"
+     data-annotation-skip="false">
+    <div class="row"><strong>{{system.time_text}}</strong>{% for item in system.get('left_icons',[])
+        %}{{icon(item.icon,'system_left_'~loop.index,16)}}{% endfor %}
+    </div>
+    <div class="row">{% for item in system.right_icons %}{{icon(item.icon,'system_'~item.id,16)}}{% endfor %}</div>
+</div>
+
+    <header class="brave" data-class="app_bar" data-semantic="chrome_frame"
+            data-occluder="{{ 'false' if popup_open else 'true' }}"
+    >
+        <nav class="browser-tabs" data-class="navigation_bar" data-semantic="browser_tabs">{% for title in
+            ['Inbox','Calendar','Project wiki','Git repository','Data catalog','CRAN','Quarto docs','Shiny','Research
+            notes','Plots','RStudio / Posit','Help','Team chat'] %}
+            <div class="browser-tab {{'active' if loop.index==11 else ''}}" data-class="tab"
+                 data-semantic="browser_tab_{{loop.index}}" aria-selected="{{'true' if loop.index==11 else 'false'}}">
+                {{icon('auto_awesome' if loop.index==11 else 'description','browser_tab_icon_'~loop.index,16)}}<span
+                    class="title">{{title}}</span>{{btn('close','browser_tab_close_'~loop.index,annotate=false)}}
+            </div>
+            {% endfor %}{{btn('add','browser_new_tab',annotate=false)}}
+        </nav>
+        <div class="browser-toolbar">
+            {{btn('arrow_back','browser_back',annotate=false)}}{{btn('arrow_forward','browser_forward',annotate=false)}}{{btn('refresh','browser_reload',annotate=false)}}
+            <div class="omnibox" data-class="search_bar">{{icon('lock','browser_security',16)}}<input
+                    aria-label="Address" value="rstudio-demo.local/session/{{ff.page}}" data-class="input_field"
+                    data-semantic="browser_address">{{btn('bookmark_border','browser_bookmark',annotate=false)}}
+            </div>
+            {{btn('extension','chrome_extensions',annotate=false)}}{{btn('account_circle','chrome_profile',annotate=false)}}{{btn('more_vert','browser_menu',annotate=false)}}
+        </div>
+        <nav class="bookmark-bar" data-class="navigation_bar" data-semantic="chrome_bookmark_bar">{% for label,glyph in
+            [('Posit','code'),('R
+            manuals','menu_book'),('CRAN','inventory_2'),('tidyverse','data_object'),('Quarto','article'),('Shiny','web'),('Git','account_tree'),('Project
+            data','storage'),('Connect','cloud'),('Team wiki','bookmarks')]
+            %}{{btn(glyph,'chrome_bookmark_'~loop.index,label)}}{% endfor %}
+        </nav>
+    </header>
+    <div data-annotation-skip="{{ 'true' if blocking_popup else 'false' }}">
+<div class="workspace">
+        <header class="app-header" data-class="app_bar" data-semantic="rstudio_header"
+               data-occluder="{{ 'false' if popup_open else 'true' }}"
+                data-annotation-skip="{{ 'true' if blocking_popup else 'false' }}"
+    >
+            <div class="row between wrap"><span class="brand" data-class="logo" data-semantic="rstudio_logo"><span
+                    class="brand-mark">R</span>RStudio <span class="small muted">by Posit</span></span>
+                <div class="row"><span class="optional small">{{ff.owner}}</span>{{btn('account_circle','account_menu',annotate=false)}}{{select('project_selector','Project','station-study')}}
+                </div>
+            </div>
+            <nav class="app-menu" data-class="navigation_bar" data-semantic="ide_menu_bar">{% for label in
+                ['File','Edit','Code','View','Plots','Session','Build','Debug','Tools','Help']
+                %}{{action('menu_'~label|lower,label,variant='text')}}{% endfor %}
+            </nav>
+            <div class="app-tools" data-class="navigation_bar" data-semantic="ide_toolbar">
+                {{btn('note_add','new_file',annotate=false)}}{{btn('folder_open','open_file',annotate=false)}}{{btn('save','save_file',annotate=false)}}{{btn('save_all','save_all',annotate=false)}}{{btn('print','print_file',annotate=false)}}{{btn('undo','undo',annotate=false)}}{{btn('redo','redo',annotate=false)}}{{field('go_to_file','Go
+                to file/function')}}<span class="grow"></span>{{btn('play_arrow','main_action','Run',variant='outlined')}}{{btn('cloud_upload','publish','Publish',variant='filled')}}
+            </div>
+        </header>
+        <main class="content" data-semantic="{{ff.page}}_page">
+            <div class="page-heading" data-class="section"><h1>{{ff.page|replace('_',' ')|title}}</h1>
+                {{badge('state_label',ff.state|replace('_',' ')|title)}}
+            </div>
+            {% if ff.state in ['error','warning','render_error','failed','saved','installing','uploading','executing']
+            %}
+            <div class="notice {{'error' if ff.state in ['error','render_error','failed'] else ''}}" data-class="card"
+                 data-semantic="state_notice">{{ff.message}}
+            </div>
+            {% endif %}{% block content %}{% endblock %}{{ad('page_sponsor')}}
+        </main>
+        <footer class="footer" data-class="section" data-semantic="page_footer">
+            <div class="row between wrap"><span>Synthetic RStudio / Posit session · Fictional data · Ads are added test placements</span>
+                <nav class="row" data-class="navigation_bar" data-semantic="footer_links">
+                    {{action('footer_help','Help',variant='text')}}{{action('footer_feedback','Feedback',variant='text')}}
+                </nav>
+            </div>
+        </footer>
+    </div>
+</div>
+{% if popup_open %}{% include 'surfaces.html' %}{% endif %}
+<div class="scroll-track" id="page_scrollbar" data-class="slider" data-semantic="page_scrollbar" role="scrollbar"
+     tabindex="0" aria-label="Page scroll position" aria-controls="page_document" aria-orientation="vertical"
+     aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="scroll-thumb"></span></div>
+<span class="scroll-label" data-class="badge" data-semantic="scroll_percentage">0%</span><span id="synthetic_pointer"
+                                                                                               class="pointer"
+                                                                                               style="left:65vw;top:60vh"
+                                                                                               data-class="icon"
+                                                                                               data-semantic="mouse_pointer" data-annotation-pointer="true" data-occluder="false"
+                                                                                               data-annotation-skip="false"
+                                                                                               role="img"
+                                                                                               aria-label="Mouse pointer"><svg
+        viewBox="0 0 24 30" aria-hidden="true"><path d="M2 1L2 24L8 18L13 29L18 27L13 17L23 17Z" fill="#202124"
+                                                     stroke="white" stroke-width="1.4"/></svg></span>
+<script>
+    function maxScroll(){return Math.max(0,document.documentElement.scrollHeight-innerHeight)}
+    function placePointer() {
+        const pointer = document.getElementById('synthetic_pointer');
+        if (!pointer) return;
+        pointer.style.display = 'none';
+        const visible = el => {
+            const r = el.getBoundingClientRect(), css = getComputedStyle(el);
+            return r.width > 0 && r.height > 0 && css.display !== 'none' &&
+                css.visibility !== 'hidden' && Number(css.opacity) > 0;
+        };
+        const popup = [...document.querySelectorAll('[data-popup-root="true"]')]
+            .filter(visible).pop();
+        const parent = popup || document.body;
+        if (pointer.parentElement !== parent) parent.appendChild(pointer);
+        const width = 24, height = 30, margin = 6;
+        const bounds = popup ? popup.getBoundingClientRect() :
+            {left: 0, top: 0, right: innerWidth, bottom: innerHeight};
+        const minX = Math.max(margin, bounds.left + margin);
+        const minY = Math.max(margin, bounds.top + margin);
+        const maxX = Math.min(innerWidth - width - margin, bounds.right - width - margin);
+        const maxY = Math.min(innerHeight - height - margin, bounds.bottom - height - margin);
+        if (maxX < minX || maxY < minY) return;
+        const tryPosition = (x, y) => {
+            x = Math.max(minX, Math.min(maxX, x));
+            y = Math.max(minY, Math.min(maxY, y));
+            pointer.style.display = 'none';
+            const underneath = document.elementFromPoint(x + width / 2, y + height / 2);
+            if (!underneath || (popup && !popup.contains(underneath))) return false;
+            if (popup) {
+                pointer.style.position = 'absolute';
+                pointer.style.left = (x - bounds.left - popup.clientLeft + popup.scrollLeft) + 'px';
+                pointer.style.top = (y - bounds.top - popup.clientTop + popup.scrollTop) + 'px';
+            } else {
+                pointer.style.position = 'fixed';
+                pointer.style.left = x + 'px';
+                pointer.style.top = y + 'px';
+            }
+            pointer.style.display = 'inline-block';
+            const r = pointer.getBoundingClientRect();
+            const points = [[.5,.5],[.25,.25],[.75,.25],[.25,.75],[.75,.75]];
+            const hits = points.filter(([px,py]) => {
+                const hit = document.elementFromPoint(r.left + r.width * px, r.top + r.height * py);
+                return hit && (hit === pointer || pointer.contains(hit));
+            }).length;
+            if (hits >= 2) return true;
+            pointer.style.display = 'none';
+            return false;
+        };
+        const scope = popup || document.querySelector('main') || document.body;
+        const buttons = [...scope.querySelectorAll('button')];
+        const requestedKey = {{ ff.pointer_target|default('')|tojson }};
+        buttons.sort((a,b) => Number(b.dataset.actionKey === requestedKey) - Number(a.dataset.actionKey === requestedKey));
+        for (const button of buttons) {
+            if (button.disabled || !visible(button)) continue;
+            const r = button.getBoundingClientRect();
+            if (r.bottom <= minY || r.top >= maxY + height || r.right <= minX || r.left >= maxX + width) continue;
+            if (tryPosition(r.left + r.width * .55, r.top + r.height * .35)) return;
+        }
+        // A clipped or covered button must not hide a pointer on an otherwise visible popup.
+        for (const fy of [.5,.2,.8]) {
+            for (const fx of [.5,.2,.8]) {
+                if (tryPosition(minX + (maxX - minX) * fx, minY + (maxY - minY) * fy)) return;
+            }
+        }
+    }
+
+    function syncScroll(){let track=document.querySelector('.scroll-track'),thumb=track.querySelector('.scroll-thumb'),max=maxScroll(),ratio=max?Math.min(1,Math.max(0,scrollY/max)):0,h=track.clientHeight,th=Math.max(32,Math.min(h,h*innerHeight/document.documentElement.scrollHeight));thumb.style.height=th+'px';thumb.style.top=(h-th)*ratio+'px';track.setAttribute('aria-valuenow',Math.round(ratio*100));document.querySelector('.scroll-label').textContent=Math.round(ratio*100)+'%';placePointer()}
+    function init(){const strip=document.querySelector('.browser-tabs'),active=strip.querySelector('.active');strip.scrollLeft=Math.max(0,active.offsetLeft-(strip.clientWidth-active.offsetWidth)/2);const bottom=document.querySelector('.brave').getBoundingClientRect().bottom;document.documentElement.style.setProperty('--browser-bottom',Math.max(0,bottom)+'px');document.documentElement.style.setProperty('--scroll-top',Math.max(6,Math.min(bottom+6,innerHeight*.35))+'px');syncScroll()}
+    const scrollbar=document.querySelector('.scroll-track');let drag=null;scrollbar.addEventListener('pointerdown',e=>{const r=scrollbar.getBoundingClientRect(),th=scrollbar.querySelector('.scroll-thumb').getBoundingClientRect();drag={offset:e.target.classList.contains('scroll-thumb')?e.clientY-th.top:th.height/2};scrollbar.setPointerCapture(e.pointerId);move(e)});function move(e){if(!drag)return;const r=scrollbar.getBoundingClientRect(),th=scrollbar.querySelector('.scroll-thumb').clientHeight,range=Math.max(1,r.height-th);scrollTo(0,Math.max(0,Math.min(1,(e.clientY-r.top-drag.offset)/range))*maxScroll())}scrollbar.addEventListener('pointermove',move);scrollbar.addEventListener('pointerup',()=>drag=null);scrollbar.addEventListener('pointercancel',()=>drag=null);scrollbar.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(e.key)){e.preventDefault();scrollTo(0,e.key=='Home'?0:e.key=='End'?maxScroll():scrollY+(e.key.includes('Down')?1:-1)*(e.key.startsWith('Page')?innerHeight*.8:60))}});addEventListener('scroll',syncScroll,{passive:true});addEventListener('resize',init);requestAnimationFrame(init);document.fonts.ready.then(init);
+    document.addEventListener('scroll', placePointer, {
+        capture: true,
+        passive: true
+    });
+    addEventListener('load', placePointer);
+    if (typeof ResizeObserver !== 'undefined') {
+        const popup = document.querySelector('[data-popup-root="true"]');
+        if (popup) {
+            const observer = new ResizeObserver(() => requestAnimationFrame(placePointer));
+            observer.observe(popup);
+            const body = popup.querySelector('.popup-body');
+            if (body) observer.observe(body);
+        }
+    }
+
+</script>
+</body>
+</html>

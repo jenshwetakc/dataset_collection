@@ -1,0 +1,92 @@
+{% extends 'base.html' %}{% from 'macros.html' import btn,ib,icon,input,check,badge,avatar,toggle,tabs,store_badge %}
+{% block title %}Airbnb · {{ app_data.title }}{% endblock %}
+{% block content %}
+{% set blocking_popup = app_data.popup_visible and app_data.state != 'cookie_banner' %}
+{% set toast_visible = app_data.notification_visible and not app_data.popup_visible %}
+<div data-annotation-skip="{{ 'true' if blocking_popup else 'false' }}">
+<div class="chrome" data-class="app_bar" data-semantic="chrome_browser" data-occluder="{{ 'false' if popup_visible and app_data.state != 'cookie_banner' else 'true' }}" data-annotation-skip="{{ 'true' if popup_visible and app_data.state != 'cookie_banner' else 'false' }}">
+<nav class="chrome-tabs" data-class="navigation_bar" data-semantic="chrome_tabs">
+{% for title in ['Travel notes – Docs','Lisbon weather','Airbnb – '~app_data.title,'Maps – Lisbon'] %}<div class="chrome-tab {{ 'active' if loop.index==3 }}" data-class="tab" data-semantic="chrome_tab_{{ loop.index }}" aria-selected="{{ 'true' if loop.index==3 else 'false' }}">{{ icon('article','tab_favicon_'~loop.index) }}<span>{{ title }}</span>{{ ib('close','tab_close_'~loop.index) }}</div>{% endfor %}{{ ib('add','chrome_new_tab') }}</nav>
+<div class="toolbar">{{ ib('arrow_back','chrome_back') }}{{ ib('arrow_forward','chrome_forward') }}{{ ib('refresh','chrome_reload') }}<div class="address" data-class="search_bar">{{ ib('settings','site_controls') }}<input data-class="input_field" data-semantic="chrome_address" aria-label="Address" value="https://www.airbnb.com/{{ app_data.page }}">{{ ib('star','chrome_bookmark') }}</div>{{ ib('person','chrome_profile') }}{{ ib('more_horiz','chrome_menu') }}</div>
+</div>
+<header class="app-header" data-class="app_bar" data-semantic="airbnb_appbar"><div class="wordmark" data-class="logo" data-semantic="airbnb_logo"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 2c-3 0-5 6-8 12L2 25c-3 8 6 10 13 0 7 10 16 8 13 0l-5-11C20 8 18 2 15 2ZM15 25c-7-7-4-12 0-12s7 5 0 12Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>airbnb</span></div>{{ tabs(['Homes','Experiences','Services'],'main_tabs',1 if app_data.page=='experiences' else 2 if app_data.page=='services' else 0) }}<div class="actions">{{ btn('Become a host',key='host_link') }}{{ ib('location_on','language_button') }}{{ ib('menu','account_menu') }}{{ avatar(app_data.profile,'account_avatar') }}</div></header>
+<nav class="searchbar" data-class="navigation_bar" data-semantic="search_strip">{{ btn('Where · Lisbon','search','destination','outline') }}{{ btn('When · Nov 20–24','calendar','dates','outline') }}{{ btn('Who · 2 guests','person','guests','outline') }}{{ btn('Search','search','search_action','filled') }}</nav>
+<div class="page-background">
+<main class="page">{% block page %}{% endblock %}</main>
+<footer data-class="section" data-semantic="site_footer"><div class="wordmark" data-class="logo" data-semantic="footer_airbnb_logo"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 2c-3 0-5 6-8 12L2 25c-3 8 6 10 13 0 7 10 16 8 13 0l-5-11C20 8 18 2 15 2ZM15 25c-7-7-4-12 0-12s7 5 0 12Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>airbnb</span></div><div class="footer-columns">{% for heading,labels in [('Support',['Help Center','Safety information','Cancellation options','Accessibility']),('Hosting',['Airbnb your home','Hosting resources','Community forum','Responsible hosting']),('Airbnb',['Newsroom','Careers','Gift cards','Privacy'])] %}<nav data-class="navigation_bar" data-semantic="footer_column_{{ loop.index }}"><h3>{{ heading }}</h3>{% for label in labels %}{{ btn(label,key='footer_'~heading~'_'~loop.index) }}{% endfor %}</nav>{% endfor %}</div><div class="actions">{{ store_badge('apple','footer_app_store') }}{{ store_badge('google','footer_google_play') }}</div><p>© 2026 · Airbnb-style simulation · USD · English</p></footer>
+</div>{# page-background #}
+</div>{# browser and page wrapper #}
+{% if toast_visible %}<aside class="toast" role="status" data-occluder="true" data-annotation-skip="false" data-class="card" data-semantic="notification_toast">{{ icon('notifications','toast_icon') }}<div><b>{{ 'New message from your host' if app_data.page=='messages' else 'Your preferences are saved' }}</b><p>Sample notification · just now</p></div>{{ ib('close','toast_close') }}</aside>{% endif %}
+{% if app_data.popup_visible %}{% include 'popup.html' %}{% endif %}
+{% if app_data.pointer_visible %}
+<span
+    id="synthetic_pointer"
+    class="mouse-pointer"
+    data-class="icon"
+    data-semantic="mouse_pointer"
+    role="img"
+    aria-label="Simulated mouse pointer"
+>
+    <svg viewBox="0 0 18 24" aria-hidden="true">
+        <path
+            d="M1 1v19l5-5 4 8 4-2-4-8 7-1Z"
+            fill="#fff"
+            stroke="#111"
+            stroke-width="1.5"
+        />
+    </svg>
+</span>
+
+<script>
+function placeAirbnbPointer() {
+    const pointer = document.getElementById('synthetic_pointer');
+    if (!pointer) return;
+
+    pointer.style.display = 'none';
+
+    const surface =
+        document.querySelector('.popup') ||
+        document.querySelector('.toast');
+
+    const parent = surface || document.body;
+    if (pointer.parentElement !== parent) {
+        parent.appendChild(pointer);
+    }
+
+    const buttons = (surface || document.querySelector('main'))
+        ?.querySelectorAll('button') || [];
+
+    for (const button of buttons) {
+        const rect = button.getBoundingClientRect();
+        if (!rect.width || !rect.height) continue;
+
+        const x = rect.left + rect.width * 0.65;
+        const y = rect.top + rect.height * 0.5;
+
+        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) {
+            continue;
+        }
+
+        const hit = document.elementFromPoint(x, y);
+        if (hit !== button && !button.contains(hit)) continue;
+
+        pointer.style.left =
+            Math.max(1, Math.min(innerWidth - 19, x)) + 'px';
+        pointer.style.top =
+            Math.max(1, Math.min(innerHeight - 25, y)) + 'px';
+        pointer.style.display = 'block';
+        return;
+    }
+}
+
+requestAnimationFrame(placeAirbnbPointer);
+document.fonts.ready.then(placeAirbnbPointer);
+addEventListener('resize', placeAirbnbPointer);
+document.addEventListener(
+    'scroll',
+    placeAirbnbPointer,
+    { capture: true, passive: true }
+);
+</script>
+{% endif %}
+{% endblock %}

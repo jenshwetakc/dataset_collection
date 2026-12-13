@@ -1,0 +1,410 @@
+{% macro badge(key,label) %}<span class="badge" data-class="badge"
+                                  data-semantic="{{key}}">{{label}}</span>{% endmacro %}
+{% set show_keyboard=ff['keyboard_visible'] and (viewport['width']<=700 or viewport.get('name')=='mobile_landscape') %}
+{% macro icon(name,key,size=20) -%}<span class="material-symbols-rounded icon-glyph" style="--icon-size:{{size}}px"
+                                         data-class="icon" data-semantic="{{key}}" data-icon-size="{{size}}"
+                                         aria-hidden="true">{{name}}</span>{%- endmacro %}
+{% macro btn(name,key,label='',annotate=true,variant='text') -%}
+<button type="button"
+        class="{{'icon-button' if not label else 'label-button'}} {{'primary' if variant=='filled' else 'outlined-button' if variant=='outlined' else 'text-button'}}"
+        data-button-style="{{variant}}" {% if annotate and variant!='text' %}data-button-bounds="visible" {% endif %}
+        data-btn-annotate="{{'true' if annotate else 'false'}}" data-action-key="{{key}}" {% if annotate and
+        variant!='text' %}data-class="button" data-semantic="{{key}}" {% endif %}
+        aria-label="{{label or key|replace('_',' ')}}"><span class="button-content" {% if annotate and variant=='text'
+                                                             %}data-class="button" data-semantic="{{key}}"
+                                                             data-tight-button="true" {% endif %}><span
+        class="glyph-wrap">{{icon(name,key ~ '_icon')}}</span>{% if label %}<span>{{label}}</span>{% endif %}</span>
+</button>{%- endmacro %}
+{% macro action(key,label,primary=false,variant='outlined') -%}{% set style='filled' if primary else variant %}
+<button type="button"
+        class="action {{'primary' if style=='filled' else 'text-button' if style=='text' else 'outlined-button'}}"
+        data-button-style="{{style}}" {% if style!='text' %}data-button-bounds="visible" {% endif %}
+        data-action-key="{{key}}" {% if style!='text' %}data-class="button" data-semantic="{{key}}" {% endif %}><span
+        class="button-content" {% if style=='text' %}data-class="button" data-semantic="{{key}}"
+        data-tight-button="true" {% endif %}>{{label}}</span></button>{%- endmacro %}
+{% macro select(key,label,value) -%}
+<button type="button" class="select-button" data-button-style="outlined" data-button-bounds="visible"
+        data-class="button" data-semantic="{{key}}" aria-label="{{label}}" data-action-key="{{key}}"><span
+        class="button-content"><span>{{value}}</span>{{icon('expand_more',key ~ '_arrow')}}</span>
+</button>{%- endmacro %}
+{% macro field(key,label,value='') -%}<label class="field">{{label}}<input value="{{value}}" data-class="input_field"
+                                                                           data-semantic="{{key}}"></label>{%- endmacro %}
+{% macro check(key,label,on=false) -%}<label class="row"><input class="native-check" type="checkbox" {{'checked' if on
+    else ''}} aria-label="{{label}}"><span class="check {{'on' if on else ''}}" data-class="checkbox"
+                                           data-semantic="{{key}}">{{'✓' if on else ''}}</span>{{label}}</label>{%- endmacro %}
+{% macro toggle(key,label,on=true) -%}
+<div class="row between"><span>{{label}}</span>
+    <button role="switch" aria-checked="{{'true' if on else 'false'}}" aria-label="{{label}}"
+            class="switch {{'on' if on else ''}}" data-class="switch" data-semantic="{{key}}"><span></span></button>
+</div>{%- endmacro %}
+{% macro option(key,label,value) -%}
+<button type="button" class="option" data-button-style="outlined" data-button-bounds="visible" data-class="button"
+        data-semantic="{{key}}"><span>{{label}}</span><strong>{{value}}</strong>{{icon('expand_more',key ~ '_arrow')}}
+</button>{%- endmacro %}
+
+
+{% macro mouse_pointer() %}<span id="synthetic_pointer" class="pointer" style="left:65vw;top:60vh" data-class="icon"
+                                 data-semantic="mouse_pointer" data-occluder="false" data-annotation-skip="false"
+                                 role="img" aria-label="Mouse pointer"><svg viewBox="0 0 24 30" aria-hidden="true"><path
+        d="M2 1L2 24L8 18L13 29L18 27L13 17L23 17Z" fill="#202124" stroke="white"
+        stroke-width="1.4"/></svg></span>{% endmacro %}
+
+
+{% macro ad(key,small=false) %}
+<aside class="promotion {{'small-promo' if small else ''}}" data-class="card" data-semantic="{{key}}">
+    {{badge(key~'_label','Promotion · synthetic')}}
+    <div class="promo-art" aria-hidden="true">✦</div>
+    <div class="grow"><h3>Discover more with Kraken</h3>
+        <p>Explore demo learning missions, product tools and community events.</p></div>
+    {% if ff.asset_image %}<img src="{{ff.asset_image}}" alt="Fictional promotional creative" data-class="image"
+                                data-semantic="{{key}}_image">{% endif %}{{action(key~'_open','Explore
+    offer',variant='outlined')}}{{btn('close',key~'_close',annotate=false)}}
+</aside>{% endmacro %}
+{% macro progress(key) %}
+<section class="loading" data-class="section" data-semantic="{{key}}" aria-busy="true">
+    <div class="row between"><span>Rendering demo data</span>{{badge(key~'_percent',ff.progress|string~'%')}}</div>
+    <div class="progress" role="progressbar" aria-valuenow="{{ff.progress}}" aria-valuemin="0" aria-valuemax="100"
+         data-class="progress_bar" data-semantic="{{key}}_bar"><span style="width:{{ff.progress}}%"></span></div>
+    <div class="skeleton"></div>
+</section>{% endmacro %}
+{% macro tabs(key,labels) %}
+<nav class="tabs" data-class="navigation_bar" data-semantic="{{key}}">{% for label in labels
+    %}{{action(key~'_'~loop.index,label,variant='text')}}{% endfor %}
+</nav>{% endmacro %}
+{% macro assets(key,balances=false) %}
+<div class="table-scroll" data-class="table" data-semantic="{{key}}">
+    <table>
+        <thead>
+        <tr>
+            <th>Asset</th>
+            <th>Price</th>
+            <th>{{'Balance' if balances else '24h change'}}</th>
+            <th>{{'Value' if balances else 'Volume'}}</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>{% for r in ff.rows %}
+        <tr class="{{'selected' if ff.state=='selected' and r.id==3 else ''}}">
+            <td>
+                <div class="row"><span class="coin" data-class="logo" data-semantic="{{key}}_coin_{{r.id}}">{{r.symbol[0]}}</span>
+                    <div><strong>{{r.name}}</strong><small>{{r.symbol}}</small></div>
+                </div>
+            </td>
+            <td>${{'{:,.2f}'.format(r.price)}}</td>
+            <td>{% if balances %}{{'••••' if ff.state=='hidden' else r.amount}}{% else %}<span
+                    class="{{'positive' if r.change>=0 else 'negative'}}">{{'%+.2f'|format(r.change)}}%</span>{% endif
+                %}
+            </td>
+            <td>{% if balances %}{{'••••' if ff.state=='hidden' else '${:,.2f}'.format(r.value)}}{% else
+                %}${{'{:,.0f}'.format(r.volume)}}{% endif %}
+            </td>
+            <td>{{btn('star' if r.favorite else
+                'star_border',key~'_watch_'~r.id,annotate=false)}}{{action(key~'_open_'~r.id,'View',variant='text')}}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>{% endmacro %}
+{% macro linechart(key,portfolio=false) %}
+<section class="chart-widget" data-class="card" data-semantic="{{key}}">
+    <header class="row between wrap"><h3>{{'Portfolio value' if portfolio else 'Bitcoin · USD'}}</h3>
+        {{tabs(key~'_periods',['1D','1W','1M','1Y','All'])}}
+    </header>
+    <svg viewBox="0 0 900 250" class="line-chart" role="img"
+         aria-label="Synthetic historical {{'portfolio' if portfolio else 'Bitcoin'}} chart" data-class="image"
+         data-semantic="{{key}}_image">{% for n in range(5) %}
+        <path d="M20 {{n*45+15}}H880" stroke="currentColor" opacity=".08"/>
+        {% endfor %}
+        <polyline points="{% for c in ff.candles %}{{20+loop.index0*12}},{{220-(c.close-70000)/20}} {% endfor %}"
+                  stroke="#8558ed" stroke-width="3" fill="none"/>
+        <text x="20" y="245" fill="currentColor" font-size="11">{{'Monday' if ff.state=='one_week' else '08:00'}}</text>
+        <text x="750" y="245" fill="currentColor" font-size="11">{{'Sunday' if ff.state=='one_week' else '16:00'}} ·
+            fictional
+        </text>
+    </svg>
+    {% if ff.state=='partial' %}{{progress(key~'_loading')}}{% endif %}
+</section>{% endmacro %}
+{% macro candles(key,offset=0) %}
+<section class="chart-widget" data-class="card" data-semantic="{{key}}">
+    <header class="row between wrap"><h3>{{'ETH/USD' if offset else 'BTC/USD'}}</h3>
+        {{tabs(key~'_tools',['15m','1H','4H','Indicators','Draw'])}}
+    </header>
+    <svg class="candle-chart" viewBox="0 0 900 350" role="img" aria-label="Synthetic candlestick chart"
+         data-class="image" data-semantic="{{key}}_image">{% for n in range(6) %}
+        <path d="M20 {{n*50+20}}H880" stroke="currentColor" opacity=".08"/>
+        {% endfor %}{% for c in ff.candles %}{% set x=20+loop.index0*12 %}{% set color='#198566' if c.close>=c.open else
+        '#d64667' %}
+        <line x1="{{x}}" x2="{{x}}" y1="{{260-(c.high-70000)/20}}" y2="{{260-(c.low-70000)/20}}" stroke="{{color}}"/>
+        <rect x="{{x-3}}" y="{{260-([c.open,c.close]|max-70000)/20}}" width="6"
+              height="{{[1,(c.close-c.open)|abs/20]|max}}" fill="{{color}}"/>
+        <rect x="{{x-3}}" y="{{340-c.volume/3}}" width="6" height="{{c.volume/3}}" fill="{{color}}" opacity=".4"/>
+        {% endfor %}
+    </svg>
+    {% if ff.state=='partial' %}{{progress(key~'_partial')}}{% endif %}
+</section>{% endmacro %}
+{% macro book(key) %}
+<section class="book card" data-class="card" data-semantic="{{key}}"><h3>Order book</h3>
+    <div class="table-scroll" data-class="table" data-semantic="{{key}}_levels">
+        <table>
+            <thead>
+            <tr>
+                <th>Price (USD)</th>
+                <th>BTC</th>
+                <th>Total</th>
+            </tr>
+            </thead>
+            <tbody>{% for r in ff.asks|reverse %}
+            <tr class="ask">
+                <td>{{'%.2f'|format(r.price)}}</td>
+                <td>{{'%.5f'|format(r.amount)}}</td>
+                <td>{{'%.2f'|format(r.price*r.amount)}}</td>
+            </tr>
+            {% endfor %}
+            <tr>
+                <td colspan="3"><strong>72,000.00</strong><small>Mid · demo</small></td>
+            </tr>
+            {% for r in ff.bids %}
+            <tr class="bid">
+                <td>{{'%.2f'|format(r.price)}}</td>
+                <td>{{'%.5f'|format(r.amount)}}</td>
+                <td>{{'%.2f'|format(r.price*r.amount)}}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>{% endmacro %}
+{% macro orderform(key) %}
+<section class="card order-form" data-class="card" data-semantic="{{key}}"><h3>Order form</h3>
+    {{tabs(key~'_side',['Buy','Sell'])}}{{select(key~'_type','Order type','Market' if ff.state=='market' else 'Stop
+    loss' if ff.state=='stop_loss' else 'Limit')}}{% if ff.state!='market' %}{{field(key~'_price','Stop price (USD)' if
+    ff.state=='stop_loss' else 'Limit price (USD)','72000.00')}}{% endif %}{{field(key~'_quantity','Quantity
+    (BTC)','0.0100')}}<input type="range" min="0" max="100" value="25" data-class="slider"
+                             data-semantic="{{key}}_percentage" aria-label="Order allocation">
+    <p>Order value 720.00 USD</p>{{select(key~'_time','Time in force','Good til cancelled')}}{{check(key~'_post','Post
+    only',false)}}{{action(key~'_submit','Buy BTC',true)}}<small>Simulation only</small></section>{% endmacro %}
+{% macro ledger(key,limit=80) %}
+<div class="table-scroll" data-class="table" data-semantic="{{key}}">
+    <table>
+        <thead>
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Asset</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Reference</th>
+        </tr>
+        </thead>
+        <tbody>{% for r in ff.records[:limit] %}
+        <tr class="{{'selected' if ff.state=='selected' and r.id==3 else ''}}">
+            <td>{{r.date}}</td>
+            <td>{{r.type}}</td>
+            <td>{{r.symbol}}</td>
+            <td>{{r.amount}}</td>
+            <td>{{badge(key~'_status_'~r.id,r.status)}}</td>
+            <td>{{action(key~'_reference_'~r.id,r.reference,variant='text')}}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if not ff.records %}<p class="empty">No records for this period.</p>{% endif %}
+</div>{% endmacro %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Kraken synthetic UI</title>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+    <style>
+        :root{{'{'}}{% for role,color in theme.semantic.items() %}--{{role|replace('_','-')}}:{{color}};{% endfor %}--clay:#355a76;--scroll-top:125px;--browser-bottom:120px;--side-bg:{{'#292825' if theme.mode=='dark' else '#eeece6'}};--canvas-bg:{{'#202124' if theme.mode=='dark' else '#f8f9fa'}};--soft-bg:{{'#33322e' if theme.mode=='dark' else '#f0eee7'}};{{'}'}}
+        *{box-sizing:border-box}html{scrollbar-width:none}html::-webkit-scrollbar{display:none}body{margin:0;padding:0 18px 0 0;background:var(--canvas-bg);color:var(--on-background);font:13px/1.45 Arial,Helvetica,sans-serif}h1,h2,h3,p{margin:0}h1,h2,.serif{font-family:Arial,Helvetica,sans-serif;font-weight:600}button,input,textarea{font:inherit;color:inherit;min-width:0}button{background:transparent;border:0;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;max-width:100%;cursor:pointer}input,textarea{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:10px;max-width:100%}textarea{resize:vertical;min-height:100px;width:100%}.row{display:flex;align-items:center;gap:10px;min-width:0}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}.stack{display:grid;gap:18px}.small{font-size:12px}.muted{color:var(--text-secondary,var(--on-surface))}.material-symbols-rounded{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;white-space:nowrap;font-feature-settings:'liga';-webkit-font-smoothing:antialiased}.icon-glyph{display:inline-block;width:var(--icon-size);height:var(--icon-size);min-width:var(--icon-size);max-width:var(--icon-size);min-height:var(--icon-size);max-height:var(--icon-size);font-size:var(--icon-size);line-height:var(--icon-size);flex:0 0 var(--icon-size);padding:0!important;margin:0!important;overflow:hidden;contain:layout paint;color:var(--icon)}.glyph-wrap{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}.button-content{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;width:max-content;max-width:100%;min-width:0;padding:0;margin:0;line-height:1.3}.icon-button{padding:7px;width:34px;height:34px;min-height:34px;flex-shrink:0;border-radius:6px}.label-button,.action{border-radius:7px}.text-button{background:transparent;border:0}.outlined-button,.select-button,.option{color:var(--on-surface);border:1px solid var(--border);background:var(--surface);border-radius:7px}.primary{background:var(--clay);border:1px solid var(--clay);color:#fff;border-radius:7px}.primary .icon-glyph{color:white}.field{display:grid;gap:7px;min-width:0}.select-button{justify-content:space-between}.check{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1.5px solid var(--border);border-radius:3px;flex:0 0 18px}.check.on{background:var(--clay);color:#fff;border-color:var(--clay)}.native-check{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.switch{width:40px;height:24px;min-height:24px;padding:2px;border-radius:20px;background:var(--border);border:0;justify-content:flex-start;flex-shrink:0}.switch>span{display:block;width:20px;height:20px;border-radius:50%;background:#fff}.switch.on{background:var(--clay);justify-content:flex-end}.option{justify-content:space-between}.system{position:sticky;top:0;z-index:70;height:24px;padding:0 12px;font-size:11px;background:var(--surface)}.brave{position:sticky;top:24px;z-index:65;background:var(--surface);border-bottom:1px solid var(--border)}.browser-tabs{display:flex;overflow:auto;gap:3px;padding:6px 8px 0;scrollbar-width:thin}.browser-tab{display:flex;align-items:center;gap:5px;flex:0 0 145px;min-width:0;padding:6px;border-radius:10px 10px 0 0;font-size:12px;background:var(--background)}.browser-tab.active{background:var(--surface);border-top:3px solid #ed6a29}.browser-tab .title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.browser-toolbar{display:flex;gap:3px;align-items:center;padding:5px 8px}.omnibox{display:flex;align-items:center;gap:6px;min-width:0;flex:1;border:1px solid var(--border);border-radius:22px;padding:3px 9px}.omnibox input{border:0;background:transparent;font-size:12px;padding:5px;min-width:0;flex:1}.pointer{position:fixed;width:24px;height:30px;line-height:0;padding:0;margin:0;display:inline-block;z-index:120;pointer-events:auto}.pointer svg{display:block;width:24px;height:30px;pointer-events:none}.scroll-track{position:fixed;right:2px;top:var(--scroll-top);bottom:8px;width:12px;border-radius:7px;background:var(--border-subtle);z-index:110;touch-action:none;cursor:pointer;min-height:45px}.scroll-thumb{position:absolute;top:0;left:1px;right:1px;min-height:32px;border-radius:7px;background:#9a8d80;cursor:grab}.scroll-label{position:fixed;right:19px;bottom:7px;z-index:111;padding:4px 8px;background:var(--surface);border:1px solid var(--border);border-radius:14px;font-size:11px}.popup-overlay{position:fixed;inset:0;top:var(--browser-bottom);background:#0006;z-index:80;display:flex;align-items:center;justify-content:center;padding:14px}.popup{position:fixed;width:min(500px,calc(100% - 30px));max-height:calc(100dvh - 30px);background:var(--surface);color:var(--on-surface);border:1px solid var(--border);border-radius:13px;display:flex;flex-direction:column;z-index:90;box-shadow:0 10px 30px #0003}.popup-overlay .popup{position:relative;max-height:calc(100dvh - var(--browser-bottom) - 30px)}.popup.panel{right:24px;top:155px;max-height:calc(100dvh - 175px)}.popup.menu{right:30px;top:165px;width:min(330px,calc(100% - 30px));max-height:calc(100dvh - 185px)}.popup.cookie{left:18px;bottom:18px}.popup.cookie.wide{left:18px;right:30px;width:auto;max-height:65dvh}.popup.notification{right:25px;bottom:22px}.popup-head,.popup-foot{padding:17px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;flex-wrap:wrap}.popup-body{padding:18px;display:grid;gap:18px;overflow:auto;min-height:0}.popup-foot{justify-content:flex-end;border-top:1px solid var(--border-subtle)}.popup.menu button{justify-content:flex-start}
+
+
+
+
+
+        body{background:var(--background);font-family:Arial,sans-serif}.workspace{min-width:0}.kraken-header{position:sticky;top:var(--browser-bottom);z-index:50;display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:10px 24px;background:var(--surface);border-bottom:1px solid var(--border-subtle)}.kraken-brand{color:#7540d8;font-size:24px;font-weight:800;letter-spacing:-1px}.kraken-header.pro .kraken-brand{color:#a787ff}.header-tools{display:flex;gap:7px;margin-left:auto}.product-switch{display:flex;align-items:center;gap:5px}.application{display:grid;grid-template-columns:200px minmax(0,1fr);min-width:0}.application.pro-shell{display:block}.rail{padding:20px 12px;border-right:1px solid var(--border-subtle);background:var(--surface)}.rail button{display:block;text-align:left;margin:6px 0;width:100%}.rail .button-content{justify-content:flex-start}.rail small{display:block;margin:28px 10px 8px}.content{padding:25px 30px 55px;max-width:1900px;width:100%;margin:auto;min-width:0}.pro-shell .content{max-width:none;padding:12px 23px 40px 12px}.page-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:20px}.page-heading h1{font-size:29px}.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1}.muted,small{color:var(--text-secondary)}small{font-size:11px;display:block;margin-top:5px}h2{font-size:24px;margin:15px 0}h3{font-size:16px;margin:10px 0}p{line-height:1.6}.primary{background:#6631c7!important;color:#fff!important;border-radius:24px!important}.outlined-button{border-radius:24px!important}.card,.chart-widget{padding:22px;background:var(--surface);border:1px solid var(--border-subtle);border-radius:14px;min-width:0;margin:0 0 20px}.pro-shell .card,.pro-shell .chart-widget{border-radius:5px;padding:13px;margin-bottom:9px}.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:22px;align-items:start}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.trade-grid{display:grid;grid-template-columns:minmax(0,1fr) 280px 290px;gap:9px;align-items:start}.trade-grid.classic{grid-template-columns:290px minmax(0,1fr) 280px}.trade-grid.classic .order-form{grid-column:1;grid-row:1}.trade-grid.classic .chart-widget{grid-column:2;grid-row:1}.trade-grid.classic .book{grid-column:3;grid-row:1}.market-ribbon{display:flex;gap:25px;flex-wrap:wrap;padding:14px;border:1px solid var(--border-subtle);background:var(--surface);margin-bottom:10px}.market-ribbon strong{font-size:22px}.table-scroll{overflow:auto;max-width:100%;border:1px solid var(--border-subtle);border-radius:9px;background:var(--surface)}table{border-collapse:collapse;width:100%;min-width:660px}th,td{text-align:right;padding:15px 13px;border-bottom:1px solid var(--border-subtle);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-size:11px;color:var(--text-secondary)}.book table{min-width:235px;font-size:11px}.book td,.book th{padding:4px}.ask td:first-child,.negative{color:#c93b5d}.bid td:first-child,.positive{color:#148265}.coin{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:#e7dcff;color:#4d2399;flex-shrink:0;font-weight:bold}.balance{font-size:40px;letter-spacing:-1px}.metric{font-size:25px;margin:12px 0;display:block}.chart-widget svg{width:100%;height:auto;display:block}.line-chart{min-height:200px}.candle-chart{min-height:250px}.tabs{display:flex;align-items:center;gap:10px;overflow:auto;border-bottom:1px solid var(--border-subtle);max-width:100%;margin:12px 0}.tabs button{flex-shrink:0}.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:18px 0}.field{display:grid;gap:7px;margin:14px 0;min-width:0}.field input{border:1px solid var(--border);border-radius:9px;padding:12px;background:var(--surface-variant);color:inherit;max-width:100%;min-width:0}.promotion{display:flex;align-items:center;gap:15px;flex-wrap:wrap;border:1px solid var(--border-subtle);border-radius:14px;background:var(--surface-variant);padding:18px;margin:22px 0;min-width:0}.promotion p{font-size:12px;margin:4px 0}.promo-art{font-size:40px;color:#925cf0}.promotion img{width:100px;height:65px;object-fit:cover}.small-promo{display:block}.small-promo .promo-art{float:right}.badge{display:inline-block;padding:4px 8px;font-size:11px;border:1px solid var(--border-subtle);border-radius:15px;background:var(--surface-variant)}.progress{height:7px;background:var(--border-subtle);border-radius:6px;overflow:hidden;margin:12px 0}.progress span{height:100%;display:block;background:#8558ed}.skeleton{height:35px;margin:12px 0;background:var(--surface-variant);border-radius:7px}.notice{padding:13px;border-left:4px solid #8558ed;background:var(--surface-variant);margin:15px 0}.selected{outline:2px solid #8558ed;outline-offset:-2px;background:var(--surface-variant)}.list-row{padding:17px 0;border-bottom:1px solid var(--border-subtle)}.center-form{max-width:590px;margin:25px auto}.form-amount{font-size:40px;text-align:center;padding:24px 0}.hero{background:#eae0ff;color:#36204e;border-radius:18px;padding:32px;margin-bottom:25px}.hero h2{font-size:36px}.footer{padding:24px;border-top:1px solid var(--border-subtle);font-size:11px}.article-copy{font:17px/1.9 Georgia,serif}.article-copy p{margin:20px 0}.empty{text-align:center;padding:50px}.device{display:flex;align-items:center;gap:14px}.avatar{width:34px;height:34px;border-radius:50%;background:#e7dcff;color:#4d2399;display:inline-flex;align-items:center;justify-content:center}.popup{max-height:calc(100dvh - var(--browser-bottom) - 22px)}.popup.panel,.popup.menu,.popup.tooltip{right:22px;top:calc(var(--browser-bottom) + 10px);max-height:calc(100dvh - var(--browser-bottom) - 22px)}.popup.drawer{right:20px;top:calc(var(--browser-bottom) + 10px);height:calc(100dvh - var(--browser-bottom) - 24px);width:min(640px,calc(100% - 30px))}.popup.cookie{max-height:min(60dvh,calc(100dvh - var(--browser-bottom) - 24px))}.popup.notification{max-height:calc(100dvh - var(--browser-bottom) - 35px)}.popup-overlay .popup{position:relative;inset:auto}.layout-preview{display:grid;grid-template-columns:2fr 1fr;gap:5px;height:160px;margin:20px 0}.layout-preview span{border:1px solid #aa8cda;background:var(--surface-variant);border-radius:4px}.depth-chart{width:100%;height:180px}.pro-navigation{display:flex;align-items:center;overflow:auto;gap:8px;flex:1}.pro-navigation button{flex-shrink:0}.standard-subtitle{font-size:12px;color:var(--text-secondary)}
+        @media(min-width:2300px){.content{max-width:2450px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.trade-grid{grid-template-columns:minmax(0,1fr) 340px 340px}}
+        @media(max-width:1200px){.application{grid-template-columns:160px minmax(0,1fr)}.trade-grid,.trade-grid.classic{grid-template-columns:minmax(0,1fr) 270px}.trade-grid .order-form,.trade-grid.classic .order-form{grid-column:1/-1;grid-row:auto}.trade-grid.classic .chart-widget{grid-column:1;grid-row:1}.trade-grid.classic .book{grid-column:2;grid-row:1}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:760px){.application{display:block}.rail{display:flex;overflow:auto;padding:5px;gap:5px;border-right:0;border-bottom:1px solid var(--border-subtle)}.rail button{width:auto;flex-shrink:0;white-space:nowrap}.rail small{display:none}.kraken-header{position:relative;top:auto;padding:10px;gap:8px}.pro-navigation{flex-basis:100%;order:3}.header-tools .optional{display:none}.content{padding:15px 23px 40px 10px}.trade-grid,.trade-grid.classic,.split,.two{display:block}.grid{grid-template-columns:1fr}.book{max-height:420px;overflow:auto}.card{padding:15px}.balance{font-size:31px}.hero{padding:20px}.hero h2{font-size:28px}.page-heading{flex-wrap:wrap}.page-heading h1{font-size:24px}.popup-head,.popup-body,.popup-foot{padding:11px}.browser-toolbar{padding:4px;gap:0}.browser-toolbar .icon-button{width:28px;padding:3px}.popup.panel,.popup.menu,.popup.notification,.popup.drawer{right:18px}.popup.cookie{left:10px}.popup.cookie.wide{right:23px}.pro-shell .content{padding-right:23px}}
+        .pointer{width:24px;height:30px;line-height:0;padding:0;margin:0;pointer-events:auto;z-index:120}.pointer svg{display:block;width:24px;height:30px;pointer-events:none}.popup{min-height:0}.popup-head,.popup-foot{flex-shrink:0}.popup-body{min-height:0;overflow:auto}
+    </style>
+    {% set popup_mode = ff.popup_mode|default('', true) %}{% set popup_open = popup_mode not in ['', 'none', 'closed']
+    %}{% set blocking_popup = popup_open and popup_mode == 'modal' %}
+</head>
+<body id="page_document">
+<div class="system row between" data-class="status_bar" data-semantic="system_chrome"
+     data-occluder="{{ 'false' if popup_open else 'true' }}"
+     data-annotation-skip="false">
+    <div class="row"><strong>{{system.time_text}}</strong>{% for item in system.get('left_icons',[])
+        %}{{icon(item.icon,'system_left_'~loop.index,16)}}{% endfor %}
+    </div>
+    <div class="row">{% for item in system.right_icons %}{{icon(item.icon,'system_'~item.id,16)}}{% endfor %}</div>
+</div>
+
+    <header class="brave" data-class="app_bar" data-semantic="chrome_frame"
+            data-occluder="{{ 'false' if popup_open else 'true' }}">
+        <nav class="browser-tabs" data-class="navigation_bar" data-semantic="browser_tabs">{% for title in
+            ['Inbox','Calendar','Project wiki','Git repository','Data catalog','CRAN','Quarto docs','Shiny','Research
+            notes','Plots','Research notebook','Kraken','Team chat'] %}
+            <div class="browser-tab {{'active' if loop.index==12 else ''}}" data-class="tab"
+                 data-semantic="browser_tab_{{loop.index}}" aria-selected="{{'true' if loop.index==12 else 'false'}}">
+                {{icon('waves' if loop.index==12 else 'description','browser_tab_icon_'~loop.index,16)}}<span
+                    class="title">{{title}}</span>{{btn('close','browser_tab_close_'~loop.index,annotate=false)}}
+            </div>
+            {% endfor %}{{btn('add','browser_new_tab',annotate=false)}}
+        </nav>
+        <div class="browser-toolbar">
+            {{btn('arrow_back','browser_back',annotate=false)}}{{btn('arrow_forward','browser_forward',annotate=false)}}{{btn('refresh','browser_reload',annotate=false)}}
+            <div class="omnibox" data-class="search_bar">{{icon('lock','browser_security',16)}}<input aria-label="Address"
+                                                                              value="kraken-demo.local/{{ff.page}}"
+                                                                              data-class="input_field"
+                                                                              data-semantic="browser_address">{{btn('bookmark_border','browser_bookmark',annotate=false)}}
+            </div>
+            {{btn('extension','chrome_extensions',annotate=false)}}{{btn('account_circle','chrome_profile',annotate=false)}}{{btn('more_vert','browser_menu',annotate=false)}}
+        </div>
+        <nav class="bookmark-bar" data-class="navigation_bar" data-semantic="chrome_bookmark_bar">{% for label,glyph in
+            [('Kraken','waves'),('Portfolio','account_balance_wallet'),('Explore','explore'),('Kraken
+            Pro','candlestick_chart'),('Funding','payments'),('Rewards','savings'),('Learn','school'),('Support','help_outline'),('Status','monitor_heart'),('Research','query_stats')]
+            %}{{btn(glyph,'chrome_bookmark_'~loop.index,label)}}{% endfor %}
+        </nav>
+    </header>
+    <div data-annotation-skip="{{ 'true' if blocking_popup else 'false' }}"><div class="workspace">
+        <header class="kraken-header {{'pro' if ff.is_pro else ''}}" data-class="app_bar"
+                data-semantic="kraken_app_header" data-occluder="{{ 'false' if popup_open else 'true' }}">
+            <div class="product-switch"><span class="kraken-brand" data-class="logo" data-semantic="kraken_logo">kraken{{' pro' if ff.is_pro else ''}}</span>{{btn('expand_more','product_switch',annotate=false)}}
+            </div>
+            {% if ff.is_pro %}
+            <nav class="pro-navigation" data-class="navigation_bar" data-semantic="pro_navigation">{% for label in
+                ['Trade','Portfolio','Earn','History'] %}{{action('pro_nav_'~loop.index,label,variant='text')}}{% endfor
+                %}
+            </nav>
+            {% endif %}
+            <div class="header-tools">
+                {{btn('search','main_action',annotate=false)}}{{btn('notifications_none','header_notifications',annotate=false)}}{{btn('widgets','header_layout',annotate=false)}}{{btn('account_circle','header_account',annotate=false)}}{{btn('help_outline','header_help',annotate=false)}}
+            </div>
+        </header>
+        <div class="application {{'pro-shell' if ff.is_pro else ''}}">{% if not ff.is_pro %}
+            <nav class="rail" data-class="navigation_bar" data-semantic="kraken_sidebar">{% for label,glyph in
+                [('Home','home'),('Portfolio','account_balance_wallet'),('Explore','explore'),('Activity','history'),('Rewards','savings'),('Recurring','event_repeat'),('Learn','school')]
+                %}{{btn(glyph,'side_nav_'~loop.index,label)}}{% endfor %}<small>Account</small>{{btn('shield','side_security','Security')}}{{btn('settings','side_settings','Settings')}}
+            </nav>
+            {% endif %}
+            <main class="content" data-semantic="{{ff.page}}_page">
+                <div class="page-heading">
+                    <div><h1>{{ff.page|replace('_',' ')|title}}</h1><span class="standard-subtitle">{{'Kraken Pro · synthetic workspace' if ff.is_pro else 'Kraken · synthetic account'}}</span>
+                    </div>
+                    {{badge('state_label',ff.state|replace('_',' ')|title)}}
+                </div>
+                <small>FICTIONAL DATA · No live quotes or transactions</small>{% if ff.message %}
+                <section class="notice" data-class="card" data-semantic="state_notice">{{ff.message}}</section>
+                {% endif %}{% if ff.state=='loading' %}{{progress('page_loading')}}{% endif %}{% block content %}{%
+                endblock %}
+                <section class="grid" data-class="section" data-semantic="promotional_shelf">
+                    {{ad('footer_promo_1',true)}}{{ad('footer_promo_2',true)}}{{ad('footer_promo_3',true)}}
+                </section>
+            </main>
+        </div>
+        <footer class="footer" data-class="section" data-semantic="page_footer">
+            <div class="row between wrap"><span>Synthetic Kraken · Fictional accounts, prices and promotions</span>{{btn('monitor_heart','platform_status','Systems
+                operational · simulated')}}{{action('footer_support','Support',variant='text')}}
+            </div>
+        </footer>
+    </div>
+</div>
+{% if popup_open %}{% include 'surfaces.html' %}{% endif %}
+<div class="scroll-track" id="page_scrollbar" data-class="slider" data-semantic="page_scrollbar" role="scrollbar"
+     tabindex="0" aria-label="Page scroll position" aria-controls="page_document" aria-orientation="vertical"
+     aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="scroll-thumb"></span></div>
+<span class="scroll-label" data-class="badge" data-semantic="scroll_percentage">0%</span>{{mouse_pointer()}}
+<script>
+    function maxScroll(){return Math.max(0,document.documentElement.scrollHeight-innerHeight)}
+    function placePointer() {
+        const pointer = document.getElementById('synthetic_pointer');
+        if (!pointer) return;
+        pointer.style.display = 'none';
+        const visible = el => {
+            const r = el.getBoundingClientRect(), css = getComputedStyle(el);
+            return r.width > 0 && r.height > 0 && css.display !== 'none' &&
+                css.visibility !== 'hidden' && Number(css.opacity) > 0;
+        };
+        const popup = [...document.querySelectorAll('[data-popup-root="true"]')]
+            .filter(visible).pop();
+        const parent = popup || document.body;
+        if (pointer.parentElement !== parent) parent.appendChild(pointer);
+        const width = 24, height = 30, margin = 6;
+        const bounds = popup ? popup.getBoundingClientRect() :
+            {left: 0, top: 0, right: innerWidth, bottom: innerHeight};
+        const minX = Math.max(margin, bounds.left + margin);
+        const minY = Math.max(margin, bounds.top + margin);
+        const maxX = Math.min(innerWidth - width - margin, bounds.right - width - margin);
+        const maxY = Math.min(innerHeight - height - margin, bounds.bottom - height - margin);
+        if (maxX < minX || maxY < minY) return;
+        const tryPosition = (x, y) => {
+            x = Math.max(minX, Math.min(maxX, x));
+            y = Math.max(minY, Math.min(maxY, y));
+            pointer.style.display = 'none';
+            const underneath = document.elementFromPoint(x + width / 2, y + height / 2);
+            if (!underneath || (popup && !popup.contains(underneath))) return false;
+            if (popup) {
+                pointer.style.position = 'absolute';
+                pointer.style.left = (x - bounds.left - popup.clientLeft + popup.scrollLeft) + 'px';
+                pointer.style.top = (y - bounds.top - popup.clientTop + popup.scrollTop) + 'px';
+            } else {
+                pointer.style.position = 'fixed';
+                pointer.style.left = x + 'px';
+                pointer.style.top = y + 'px';
+            }
+            pointer.style.display = 'inline-block';
+            const r = pointer.getBoundingClientRect();
+            const points = [[.5,.5],[.25,.25],[.75,.25],[.25,.75],[.75,.75]];
+            const hits = points.filter(([px,py]) => {
+                const hit = document.elementFromPoint(r.left + r.width * px, r.top + r.height * py);
+                return hit && (hit === pointer || pointer.contains(hit));
+            }).length;
+            if (hits >= 2) return true;
+            pointer.style.display = 'none';
+            return false;
+        };
+        const scope = popup || document.body;
+        const buttons = [...scope.querySelectorAll('button')];
+        const requestedKey = {{ ff.pointer_target|default('')|tojson }};
+        buttons.sort((a,b) => Number(b.dataset.actionKey === requestedKey) - Number(a.dataset.actionKey === requestedKey));
+        for (const button of buttons) {
+            if (button.disabled || !visible(button)) continue;
+            const r = button.getBoundingClientRect();
+            if (r.bottom <= minY || r.top >= maxY + height || r.right <= minX || r.left >= maxX + width) continue;
+            if (tryPosition(r.left + r.width * .55, r.top + r.height * .35)) return;
+        }
+        // A clipped or covered button must not hide a pointer on an otherwise visible popup.
+        for (const fy of [.5,.2,.8]) {
+            for (const fx of [.5,.2,.8]) {
+                if (tryPosition(minX + (maxX - minX) * fx, minY + (maxY - minY) * fy)) return;
+            }
+        }
+    }
+
+    function syncScroll(){let track=document.querySelector('.scroll-track'),thumb=track.querySelector('.scroll-thumb'),max=maxScroll(),ratio=max?Math.min(1,Math.max(0,scrollY/max)):0,h=track.clientHeight,th=Math.max(32,Math.min(h,h*innerHeight/document.documentElement.scrollHeight));thumb.style.height=th+'px';thumb.style.top=(h-th)*ratio+'px';track.setAttribute('aria-valuenow',Math.round(ratio*100));document.querySelector('.scroll-label').textContent=Math.round(ratio*100)+'%';placePointer()}
+    function init(){const strip=document.querySelector('.browser-tabs'),active=strip.querySelector('.active');strip.scrollLeft=Math.max(0,active.offsetLeft-(strip.clientWidth-active.offsetWidth)/2);const bottom=document.querySelector('.brave').getBoundingClientRect().bottom;document.documentElement.style.setProperty('--browser-bottom',Math.max(0,bottom)+'px');document.documentElement.style.setProperty('--scroll-top',Math.max(6,Math.min(bottom+6,innerHeight*.35))+'px');syncScroll()}
+    const scrollbar=document.querySelector('.scroll-track');let drag=null;scrollbar.addEventListener('pointerdown',e=>{const r=scrollbar.getBoundingClientRect(),th=scrollbar.querySelector('.scroll-thumb').getBoundingClientRect();drag={offset:e.target.classList.contains('scroll-thumb')?e.clientY-th.top:th.height/2};scrollbar.setPointerCapture(e.pointerId);move(e)});function move(e){if(!drag)return;const r=scrollbar.getBoundingClientRect(),th=scrollbar.querySelector('.scroll-thumb').clientHeight,range=Math.max(1,r.height-th);scrollTo(0,Math.max(0,Math.min(1,(e.clientY-r.top-drag.offset)/range))*maxScroll())}scrollbar.addEventListener('pointermove',move);scrollbar.addEventListener('pointerup',()=>drag=null);scrollbar.addEventListener('pointercancel',()=>drag=null);scrollbar.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(e.key)){e.preventDefault();scrollTo(0,e.key=='Home'?0:e.key=='End'?maxScroll():scrollY+(e.key.includes('Down')?1:-1)*(e.key.startsWith('Page')?innerHeight*.8:60))}});addEventListener('scroll',syncScroll,{passive:true});addEventListener('resize',init);requestAnimationFrame(init);document.fonts.ready.then(init);
+    document.addEventListener('scroll', placePointer, {
+        capture: true,
+        passive: true
+    });
+    addEventListener('load', placePointer);
+    if (typeof ResizeObserver !== 'undefined') {
+        const popup = document.querySelector('[data-popup-root="true"]');
+        if (popup) {
+            const observer = new ResizeObserver(() => requestAnimationFrame(placePointer));
+            observer.observe(popup);
+            const body = popup.querySelector('.popup-body');
+            if (body) observer.observe(body);
+        }
+    }
+</script>
+</body>
+</html>

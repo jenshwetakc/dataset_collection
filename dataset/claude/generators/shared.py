@@ -1,0 +1,51 @@
+from __future__ import annotations
+import base64,copy,mimetypes,random
+from pathlib import Path
+from faker import Faker
+STATES={'new_chat': ['welcome', 'typing', 'attachments', 'selected', 'model_menu', 'tools_panel', 'cookie_banner'], 'conversation': ['complete', 'generating', 'edit_prompt', 'selected', 'message_menu', 'share_dialog', 'notification'], 'chat_history': ['all', 'starred', 'project_chats', 'selected', 'search_panel', 'delete_dialog', 'empty'], 'projects': ['your_projects', 'organization', 'shared', 'selected', 'new_project', 'project_menu', 'archive_dialog'], 'project_workspace': ['overview', 'recent_chats', 'instructions', 'selected', 'knowledge_panel', 'share_dialog', 'notification'], 'project_knowledge': ['files', 'documents', 'selected', 'empty', 'upload_dialog', 'file_panel', 'remove_dialog'], 'artifact_library': ['all', 'docs', 'designs', 'selected', 'template_panel', 'artifact_menu', 'cookie_corner'], 'artifact_document': ['read', 'editing', 'comments', 'selected', 'export_panel', 'share_dialog', 'notification'], 'artifact_code': ['code', 'preview', 'diff', 'selected', 'version_panel', 'export_dialog', 'notification'], 'artifact_design': ['canvas', 'mobile', 'selected', 'versions', 'properties_panel', 'share_dialog', 'notification'], 'artifact_data': ['dashboard', 'table', 'selected', 'query', 'filters_panel', 'export_dialog', 'notification'], 'shared_conversation': ['view', 'branched', 'selected', 'expired', 'share_panel', 'report_dialog', 'notification'], 'search': ['all', 'chats', 'artifacts', 'selected', 'filters_panel', 'no_results', 'notification'], 'memory': ['overview', 'editing', 'paused', 'selected', 'history_panel', 'delete_dialog', 'notification'], 'connectors': ['directory', 'connected', 'selected', 'disconnected', 'connector_panel', 'connect_dialog', 'permissions_dialog'], 'skills': ['installed', 'discover', 'selected', 'disabled', 'skill_panel', 'upload_dialog', 'remove_dialog'], 'settings': ['account', 'appearance', 'notifications', 'selected', 'privacy_panel', 'save_dialog', 'signout_dialog'], 'usage': ['overview', 'current_session', 'weekly', 'selected', 'limits_panel', 'reset_dialog', 'notification'], 'organization': ['members', 'invited', 'roles', 'selected', 'invite_dialog', 'member_menu', 'remove_dialog'], 'billing': ['subscription', 'invoices', 'monthly', 'selected', 'payment_panel', 'cancel_dialog', 'notification']}
+MODALS={'share_dialog','delete_dialog','new_project','archive_dialog','upload_dialog','remove_dialog','export_dialog','report_dialog','connect_dialog','permissions_dialog','save_dialog','signout_dialog','reset_dialog','invite_dialog','cancel_dialog'}
+TASKS=[
+('Workshop agenda','Build a 90-minute workshop on accessible interface design.','Set the context','Begin with a short example that participants can inspect together. Ask them to identify the user goal, then compare the experience with a keyboard and a narrow viewport.','Practice with evidence','Split the group into small teams. Give each team a different screen, ask them to record concrete observations, and finish with a prioritized improvement list.'),
+('Python CSV cleanup','Help me clean a CSV export with duplicate customer rows.','Define a stable key','Choose a field that represents the same customer across exports. Normalize whitespace and casing before comparing rows, and preserve the original values in a separate column.','Validate the output','Count input rows, duplicates, and unique records. Save a review file for conflicting records rather than silently dropping information.'),
+('Project proposal','Draft a clear proposal for a community garden website.','Problem and audience','The community needs one place to find volunteer sessions, seasonal guidance, and contact information. Keep the proposal focused on the tasks residents perform most often.','Delivery approach','Start with a small content inventory and a responsive prototype. Test the main flows with volunteers before expanding the feature set.'),
+('Travel comparison','Compare two ways to organize a three-day city break.','Choose the planning unit','One approach groups activities by neighborhood; the other groups them by theme. Neighborhood planning reduces travel time, while themes can make the trip feel more coherent.','Keep room for changes','Reserve flexible blocks and record opening-hour checks separately. Treat all sample costs and dates as fictional until you verify them.'),
+('Reading synthesis','Summarize these notes into a concise literature-review outline.','Group by research question','Organize the notes around what each study tries to measure. Separate detection quality, dataset construction, and downstream applications so the comparison remains clear.','Track the evidence','For each claim, record the source, setting, and limitation. Mark uncertain details for follow-up instead of turning them into definitive statements.'),
+('Landing-page copy','Rewrite a product landing page in direct, friendly language.','Lead with the user outcome','Open with the task the product helps someone complete. Use one concrete example and remove claims that do not explain a practical benefit.','Make the next step clear','Give each section one purpose. Keep the primary action consistent and move secondary details into supporting content.'),
+('Dashboard specification','Design a dashboard for a small volunteer program.','Define useful measures','Show active volunteers, upcoming sessions, and unresolved requests. Include the time range and a clear definition beside each metric.','Design for follow-up','Let the viewer move from a summary to the relevant records. Keep tables readable, support filtering, and make empty or delayed-data states explicit.'),
+('Interview questions','Prepare interview questions for a remote team handoff.','Start with recent examples','Ask participants to describe the last time a handoff was difficult. Follow the sequence of events before discussing an ideal process.','Avoid leading prompts','Use neutral questions about what people tried, what information they needed, and how they knew the task was complete.'),
+('API documentation','Create a short guide for an example task-management API.','Show the basic flow','Introduce authentication as a placeholder, then show how to list, create, and update a task. Keep the example identifiers and credentials fictional.','Explain failure cases','Document validation errors, pagination, and retry behavior. A useful guide shows how to recover, not only how the happy path works.'),
+('Team update','Turn these bullet points into an organized weekly team update.','Highlight progress','Summarize completed work in terms of the result it enabled. Link to supporting material and distinguish decisions from tentative ideas.','Surface open questions','List the owner and next checkpoint for unresolved items. Keep risks specific enough that a teammate can respond.'),
+('Budget worksheet','Make a fictional household budget worksheet for a demo.','Separate categories','Group recurring costs, flexible spending, and future expenses. Label all values as synthetic and show the calculation behind totals.','Make the worksheet editable','Use formulas for subtotals and a small assumptions section. Include a note explaining what should change when a category is added.'),
+('Study plan','Create a realistic four-week study schedule.','Set a manageable rhythm','Choose a small number of sessions each week and assign one topic to each session. Include review and practice rather than filling every block with new material.','Check understanding','End each week with a short self-test and a reflection. Adjust the next week based on the questions that remain difficult.')]
+def generate_data(page,sample_index=0,assets_dir=None):
+ if page not in STATES:raise ValueError(f'Unknown screen: {page}')
+ if assets_dir is None:
+  from social_media.common.media_generator import ASSETS_ROOT
+  root=Path(ASSETS_ROOT)/'claude'
+ else:
+  root=Path(assets_dir).expanduser()
+  if not root.is_dir():raise ValueError(f'Assets directory does not exist: {root}')
+ files=sorted(p for p in root.iterdir() if p.is_file() and not p.name.startswith('.') and p.suffix.lower() in {'.jpg','.jpeg','.png','.webp'}) if root.is_dir() else []
+ def image(i):
+  if not files:return None
+  p=files[(i+sample_index)%len(files)];return f'data:{mimetypes.guess_type(p.name)[0]};base64,'+base64.b64encode(p.read_bytes()).decode()
+ fake=Faker('en_US');fake.seed_instance(sample_index+621);rng=random.Random(sample_index+621)
+ rows=[]
+ for i in range(30):
+  title,prompt,h1,p1,h2,p2=TASKS[(i+sample_index)%len(TASKS)]
+  rows.append(dict(id=i,title=title+(' • revision '+str(i//12+1) if i>=12 else ''),prompt=prompt,name=fake.name(),company=fake.company(),date=f'Nov {21-i%16}, 2026',kind=['Document','Design','Code','Data'][i%4],h1=h1,p1=p1,h2=h2,p2=p2,selected=False,starred=i%4==0,image=image(i),progress=rng.randrange(15,90),filename=title.lower().replace(' ','-')+'.'+['md','png','py','csv'][i%4]))
+ return dict(page=page,state=STATES[page][0],sample_index=sample_index,rows=rows,asset_image=image(0),popup_mode=None,popup_visible=False,keyboard_visible=False,pointer_target='main_action',query='',notification=None,workspace='Personal workspace',display_name=fake.first_name(),faker_seed=sample_index+621)
+def apply_state(base,state):
+ if state not in STATES[base['page']]:raise ValueError(state)
+ d=copy.deepcopy(base);d['state']=state
+ d['popup_mode']='modal' if state in MODALS else 'cookie' if state.startswith('cookie_') else 'notification' if state=='notification' else 'menu' if state.endswith('_menu') else 'panel' if state.endswith('_panel') else None
+ d['popup_visible']=state in MODALS
+ if state in {'empty','no_results'}:d['rows']=[]
+ if state=='selected':d['rows'][1]['selected']=True
+ if state=='starred':d['rows']=[x for x in d['rows'] if x['starred']]
+ if state in {'docs','documents'}:d['rows']=[x for x in d['rows'] if x['kind']=='Document']
+ if state=='designs':d['rows']=[x for x in d['rows'] if x['kind']=='Design']
+ if state in {'organization','shared','project_chats','connected','invited'}:d['rows']=d['rows'][:12]
+ if state=='no_results':d['query']='no matching conversation'
+ if state=='notification':d['notification']='Changes saved in this synthetic workspace.'
+ return d

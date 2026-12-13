@@ -1,0 +1,31 @@
+{% macro symcell(r,prefix) %}<div class="symc">{% if r.badge %}<span class="badge" data-class="badge" data-semantic="{{prefix}}_kind_{{r.id}}">{{r.badge}}</span>{% endif %}<div class="tx"><div class="s">{{r.sym}}{% if 'held' in (r.flags or []) %} {{icon('work','held_'~prefix~'_'~r.id,14)}}{% endif %}</div>{% if r.sub %}<div class="sub">{{r.sub}}</div>{% endif %}</div>{% if 'halted' in (r.flags or []) %}<span class="badge neg" data-class="badge" data-semantic="{{prefix}}_halted_{{r.id}}">HALTED</span>{% endif %}{% if 'delayed' in (r.flags or []) %}<span class="badge" data-class="badge" data-semantic="{{prefix}}_delayed_{{r.id}}" title="Delayed 15 minutes">D</span>{% endif %}</div>{% endmacro %}
+{% macro dtable(prefix,cols,rows,first='Instrument',menu=true,check=false) %}<div class="tscroll"><table data-semantic="{{prefix}}_table"><thead><tr>{% if check %}<th></th>{% endif %}<th>{{first}}</th>{% for c in cols %}<th class="{{c[1]}}">{{c[0]}}</th>{% endfor %}{% if menu %}<th></th>{% endif %}</tr></thead><tbody>
+{% for r in rows %}{% if r.group %}<tr class="grp"><td colspan="{{cols|length+2}}">{{r.group}}</td></tr>{% endif %}<tr class="{{'sel' if r.selected else ''}}" data-class="list_item" data-semantic="{{prefix}}_row_{{r.id}}">{% if check %}<td>{{check(prefix~'_check_'~r.id,'',r.selected)}}</td>{% endif %}<td>{{symcell(r,prefix)}}</td>{% for c in r.cells %}<td class="{{c.cls}} {{c.tone}}">{% if 'status' in c.cls %}<span class="badge {{c.cls}}" data-class="badge" data-semantic="{{prefix}}_status_{{r.id}}">{{c.t}}</span>{% else %}{{c.t}}{% endif %}</td>{% endfor %}{% if menu %}<td>{{btn('more_vert',prefix~'_menu_'~r.id,annotate=false)}}</td>{% endif %}</tr>{% if r.reason %}<tr><td></td><td colspan="{{cols|length+1}}" class="small muted">↳ {{r.reason}}</td></tr>{% endif %}{% endfor %}
+</tbody>{{ caller() if caller else '' }}</table></div>{% endmacro %}
+{% macro tabs(items, current, key) %}
+<nav class="tabs"
+     data-class="navigation_bar"
+     data-semantic="{{ key }}">
+    {% for k, label in items %}
+    <div class="{{ 'active' if k == current else '' }}"
+         role="tab"
+         aria-selected="{{ 'true' if k == current else 'false' }}"
+         data-class="tab"
+         data-semantic="{{ key }}_{{ k }}">
+        {{ label }}
+    </div>
+    {% endfor %}
+</nav>
+{% endmacro %}
+{% macro chips(items) %}{% if items %}<div class="chips">{% for c in items %}<span class="chip" data-class="chip" data-semantic="filter_chip_{{loop.index}}">{{c}}{{btn('close','filter_chip_clear_'~loop.index,annotate=false)}}</span>{% endfor %}</div>{% endif %}{% endmacro %}
+{% macro empty(e) %}<section class="empty" data-class="section" data-semantic="empty_state">{{icon('inbox','empty_icon',36)}}<h2>{{e.title}}</h2><p class="muted">{{e.text}}</p>{{action('empty_action',e.action,variant='outlined')}}</section>{% endmacro %}
+{% macro bars(items,prefix) %}<div class="bars">{% for a in items %}<div class="bar" data-class="list_item" data-semantic="{{prefix}}_{{a.idx}}"><span>{{a.label}}</span><div class="track" data-class="progress_bar" data-semantic="{{prefix}}_bar_{{a.idx}}"><div class="fill c{{a.idx%5}} {{a.tone}}" style="width:{{a.width}}%"></div></div><span class="num">{{a.pct}}{% if a.value %} · {{a.value}}{% endif %}</span></div>{% endfor %}</div>{% endmacro %}
+{% macro qhead(f,q) %}<section class="qhead" data-class="card" data-semantic="quote_header"><div><div class="row">{% if f.badge %}<span class="badge" data-class="badge" data-semantic="quote_kind">{{f.badge}}</span>{% endif %}<h1>{{f.sym}}</h1>{{btn('star_border','quote_watch',annotate=false)}}</div><p class="small muted">{{f.name}} · {{f.exch}} · {{f.ccy}}</p></div>
+<div><div class="big mono">{{q.last}}</div><div class="chg {{q.tone}} mono">{{q.chg}} ({{q.chg_pct}})</div></div>
+<div class="ba"><span class="muted">Bid</span><span class="mono pos">{{q.bid}} <span class="muted">× {{q.bid_size}}</span></span><span class="muted">Ask</span><span class="mono neg">{{q.ask}} <span class="muted">× {{q.ask_size}}</span></span></div>
+<div class="ba"><span class="muted">Volume</span><span class="mono">{{q.volume}}</span><span class="muted">Range</span><span class="mono">{{q.low}} – {{q.high}}</span></div>
+<div class="row wrap">{% if q.halted %}<span class="badge neg" data-class="badge" data-semantic="quote_halted">HALTED</span>{% endif %}{% if q.delayed %}<span class="badge" data-class="badge" data-semantic="quote_delayed">Delayed 15 min</span>{% endif %}<span class="badge" data-class="badge" data-semantic="quote_session">{{q.session}}</span></div>
+<div class="row" style="margin-left:auto">{{action('quote_buy','Buy',True)}}{{action('quote_sell','Sell')}}</div></section>{% endmacro %}
+{% macro newslist(items,prefix,limit=20) %}{% for n in items[:limit] %}<article class="newsitem {{'sel' if n.selected else ''}}" data-class="list_item" data-semantic="{{prefix}}_{{n.id}}">{{icon('article',prefix~'_icon_'~n.id,18)}}<div class="grow"><h3>{{n.head}}</h3><p class="muted">{% if n.sym %}<span class="badge {{n.tone}}" data-class="badge" data-semantic="{{prefix}}_sym_{{n.id}}">{{n.sym}}</span> {% endif %}{{n.source}} · <span data-class="timestamp" data-semantic="{{prefix}}_time_{{n.id}}">{{n.when}}</span></p></div></article>{% endfor %}{% endmacro %}
+{% macro depthtable(depth,prefix) %}{% if depth %}<div class="tscroll"><table class="depth" style="min-width:420px"><thead><tr><th>Exch</th><th class="num">Size</th><th class="num">Bid</th><th class="num">Ask</th><th class="num">Size</th><th>Exch</th></tr></thead><tbody>{% for r in depth %}<tr data-class="list_item" data-semantic="{{prefix}}_level_{{r.i}}"><td class="small muted">{{r.b.venue}}</td><td class="num">{{r.b.size}}</td><td class="num bidc">{{r.b.px}}</td><td class="num askc">{{r.a.px}}</td><td class="num">{{r.a.size}}</td><td class="small muted">{{r.a.venue}}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted small">No book while the instrument is halted.</p>{% endif %}{% endmacro %}
+{% macro kv(items,prefix) %}<dl class="kv" data-semantic="{{prefix}}">{% for l,v,t in items %}<dt>{{l}}</dt><dd class="{{t}}">{{v}}</dd>{% endfor %}</dl>{% endmacro %}

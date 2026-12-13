@@ -1,0 +1,1 @@
+Validation passed: 240 strict Jinja template/platform combinations covering all 48 states across five system styles. Annotation class names, explicit icon labels, and popup background exclusion were checked. Python compilation passed. Browser screenshot rendering and visual layout QA have not been run; run the included Playwright runner in your shared project.

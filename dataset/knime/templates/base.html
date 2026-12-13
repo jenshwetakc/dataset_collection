@@ -1,0 +1,387 @@
+{% set popup_mode = ff.popup_mode|default('', true) %}{% set popup_open = popup_mode not in ['', 'none', 'closed'] %}{% set blocking_popup = popup_open and popup_mode == 'modal' %}
+{% macro badge(key,label) %}<span class="badge" data-class="badge"
+                                  data-semantic="{{key}}">{{label}}</span>{% endmacro %}
+{% set show_keyboard=ff['keyboard_visible'] and (viewport['width']<=700 or viewport.get('name')=='mobile_landscape') %}
+{% macro icon(name,key,size=20) -%}<span class="material-symbols-rounded icon-glyph" style="--icon-size:{{size}}px"
+                                         data-class="icon" data-semantic="{{key}}" data-icon-size="{{size}}"
+                                         aria-hidden="true">{{name}}</span>{%- endmacro %}
+{% macro btn(name,key,label='',annotate=true,variant='text') -%}
+<button type="button"
+        class="{{'icon-button' if not label else 'label-button'}} {{'primary' if variant=='filled' else 'outlined-button' if variant=='outlined' else 'text-button'}}"
+        data-button-style="{{variant}}" {% if annotate and variant!='text' %}data-button-bounds="visible" {% endif %}
+        data-btn-annotate="{{'true' if annotate else 'false'}}" data-action-key="{{key}}" {% if annotate and
+        variant!='text' %}data-class="button" data-semantic="{{key}}" {% endif %}
+        aria-label="{{label or key|replace('_',' ')}}"><span class="button-content" {% if annotate and variant=='text'
+                                                             %}data-class="button" data-semantic="{{key}}"
+                                                             data-tight-button="true" {% endif %}><span
+        class="glyph-wrap">{{icon(name,key ~ '_icon')}}</span>{% if label %}<span>{{label}}</span>{% endif %}</span>
+</button>{%- endmacro %}
+{% macro action(key,label,primary=false,variant='outlined') -%}{% set style='filled' if primary else variant %}
+<button type="button"
+        class="action {{'primary' if style=='filled' else 'text-button' if style=='text' else 'outlined-button'}}"
+        data-button-style="{{style}}" {% if style!='text' %}data-button-bounds="visible" {% endif %}
+        data-action-key="{{key}}" {% if style!='text' %}data-class="button" data-semantic="{{key}}" {% endif %}><span
+        class="button-content" {% if style=='text' %}data-class="button" data-semantic="{{key}}"
+        data-tight-button="true" {% endif %}>{{label}}</span></button>{%- endmacro %}
+{% macro select(key,label,value) -%}
+<button type="button" class="select-button" data-button-style="outlined" data-button-bounds="visible"
+        data-class="button" data-semantic="{{key}}" aria-label="{{label}}" data-action-key="{{key}}"><span
+        class="button-content"><span>{{value}}</span>{{icon('expand_more',key ~ '_arrow')}}</span>
+</button>{%- endmacro %}
+{% macro field(key,label,value='') -%}<label class="field">{{label}}<input value="{{value}}" data-class="input_field"
+                                                                           data-semantic="{{key}}"></label>{%- endmacro %}
+{% macro check(key,label,on=false) -%}<label class="row"><input class="native-check" type="checkbox" {{'checked' if on
+    else ''}} aria-label="{{label}}"><span class="check {{'on' if on else ''}}" data-class="checkbox"
+                                           data-semantic="{{key}}">{{'✓' if on else ''}}</span>{{label}}</label>{%- endmacro %}
+{% macro toggle(key,label,on=true) -%}
+<div class="row between"><span>{{label}}</span>
+    <button role="switch" aria-checked="{{'true' if on else 'false'}}" aria-label="{{label}}"
+            class="switch {{'on' if on else ''}}" data-class="switch" data-semantic="{{key}}"><span></span></button>
+</div>{%- endmacro %}
+{% macro option(key,label,value) -%}
+<button type="button" class="option" data-button-style="outlined" data-button-bounds="visible" data-class="button"
+        data-semantic="{{key}}"><span>{{label}}</span><strong>{{value}}</strong>{{icon('expand_more',key ~ '_arrow')}}
+</button>{%- endmacro %}
+
+
+{% macro ad(key,compact=false) %}
+<aside class="ad {{'compact-ad' if compact else ''}}" data-class="card" data-semantic="{{key}}">
+    {{badge(key~'_label','Advertisement · synthetic')}}{% if ff.asset_image %}<img src="{{ff.asset_image}}"
+                                                                                   alt="Fictional sponsor"
+                                                                                   data-class="image"
+                                                                                   data-semantic="{{key}}_image">{%
+    endif %}
+    <div class="grow"><strong>DataCraft Workflow Summit</strong>
+        <p class="small muted">Fictional sponsor · practical data engineering labs</p></div>
+    {{action(key~'_open','Learn more',variant='outlined')}}{{btn('close',key~'_close',annotate=false)}}
+</aside>{% endmacro %}
+{% macro datatable(key,limit=64) %}
+<div class="table-scroll" data-class="table" data-semantic="{{key}}">
+    <table>
+        <thead>
+        <tr>
+            <th>RowID</th>
+            <th>Customer</th>
+            <th>Region</th>
+            <th>Category</th>
+            <th>Units</th>
+            <th>Price</th>
+            <th>Revenue</th>
+            <th>Cost</th>
+            <th>Margin</th>
+            <th>Score</th>
+        </tr>
+        </thead>
+        <tbody>{% for r in ff.display_rows[:limit] %}
+        <tr class="{{'selected-row' if r.id==ff.selected_id else ''}}">
+            <th>Row{{r.id}}</th>
+            <td>{{r.name}}</td>
+            <td>{{r.region}}</td>
+            <td>{{r.category}}</td>
+            <td>{{r.units}}</td>
+            <td>{{r.price}}</td>
+            <td>{{r.revenue}}</td>
+            <td>{{r.cost}}</td>
+            <td class="{{'missing-cell' if ff.missing_visible and r.missing else ''}}">{{'?' if ff.missing_visible and
+                r.missing else r.margin}}
+            </td>
+            <td class="{{'selected-cell' if ff.state=='column_selected' else ''}}">{{r.score}}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>{% endmacro %}
+{% macro chart(key,kind='bar') %}
+<section class="card" data-class="card" data-semantic="{{key}}"><h3>{{'Revenue by category' if kind=='bar' else 'Revenue
+    versus margin'}}</h3>
+    <svg class="chart" viewBox="0 0 620 300" data-class="image" data-semantic="{{key}}_graphic" role="img"
+         aria-label="{{kind}} chart of fictional sales">
+        <path d="M50 20V250H600" stroke="#999" fill="none"/>
+        {% if kind=='bar' %}{% for g in ff.groups %}{% set x=75+loop.index0*125 %}{% set h=g.total/ff.group_max*200 %}
+        <rect x="{{x}}" y="{{245-h}}" width="75" height="{{h}}" fill="{{g.color}}"/>
+        <text x="{{x+35}}" y="270" text-anchor="middle" font-size="12" fill="currentColor">{{g.name}}</text>
+        <text x="{{x+35}}" y="{{235-h}}" text-anchor="middle" font-size="12" fill="currentColor">{{g.total}}</text>
+        {% endfor %}{% else %}{% for r in ff.rows[:40] %}
+        <circle cx="{{55+r.revenue/8500*530}}" cy="{{245-r.margin/5500*210}}" r="5"
+                fill="{{'#c94e4e' if r.id==ff.selected_id else '#3f88ac'}}" opacity=".75"/>
+        {% endfor %}{% endif %}
+    </svg>
+    <p class="small muted">Synthetic workflow data · {{ff.rows|length}} records</p></section>{% endmacro %}
+{% macro repository(key) %}
+<aside class="repository" data-class="section" data-semantic="{{key}}"><h3>Node repository</h3>
+    {{field(key~'_search','Search nodes','Filter' if ff.state=='searched' else '')}}
+    <div class="row wrap">
+        {{btn('grid_view',key~'_grid',annotate=false)}}{{btn('view_list',key~'_list',annotate=false)}}{{btn('account_tree',key~'_tree',annotate=false)}}
+    </div>
+    {% for name in ff.repository[:18] %}
+    <div class="repository-item">{{btn('filter_alt' if 'Filter' in name else 'table_chart' if 'Reader' in name else
+        'settings',key~'_node_'~loop.index,name)}}
+    </div>
+    {% endfor %}{{ad(key~'_ad',True)}}
+</aside>{% endmacro %}
+{% macro graph(key) %}
+<section class="workflow-scroll" data-class="section" data-semantic="{{key}}">
+    <div class="workflow-canvas">
+        <div class="workflow-note" data-class="card" data-semantic="{{key}}_note">{{ff.page|replace('_',' ')|title}} ·
+            Fictional retail analytics
+        </div>
+        <svg class="connections" viewBox="0 0 840 460" aria-hidden="true">{% for a,b in ff.edges %}{% set n=ff.nodes[a]
+            %}{% set m=ff.nodes[b] %}
+            <path d="M{{n.x+88}} {{n.y+58}} C{{n.x+140}} {{n.y+58}},{{m.x-30}} {{m.y+58}},{{m.x+28}} {{m.y+58}}"
+                  fill="none" stroke="{{'#bc4d4d' if n.status=='error' else '#8a9299'}}" stroke-width="2"/>
+            {% endfor %}
+        </svg>
+        {% for n in ff.nodes %}
+        <article class="workflow-node {{'selected' if n.id==ff.selected_id else ''}}"
+                 style="left:{{n.x}}px;top:{{n.y}}px" data-class="card" data-semantic="{{key}}_node_{{n.id}}"><span
+                class="node-title">{{n.name}}</span>
+            <div class="node-symbol" style="background:{{n.color}}">{{icon(n.icon,key~'_node_icon_'~n.id,24)}}</div>
+            {% if n.name not in ['CSV Reader','Table Creator','DB Connector'] %}<span class="port input-port"
+                                                                                      data-class="icon"
+                                                                                      data-semantic="{{key}}_input_port_{{n.id}}"
+                                                                                      role="img"
+                                                                                      aria-label="Input table port"></span>{%
+            endif %}{% if 'Writer' not in n.name %}<span class="port output-port" data-class="icon"
+                                                         data-semantic="{{key}}_output_port_{{n.id}}" role="img"
+                                                         aria-label="Output table port"></span>{% endif %}<span
+                    class="traffic-light {{n.status|replace(' ','-')}}" data-class="badge"
+                    data-semantic="{{key}}_status_{{n.id}}" aria-label="{{n.status}}"><i></i><i></i><i></i></span><span
+                    class="node-number">Node {{n.id+1}}</span></article>
+        {% endfor %}
+    </div>
+</section>{% endmacro %}
+{% macro config(key) %}
+<aside class="configuration" data-class="section" data-semantic="{{key}}">
+    <div class="row between"><h3>{{'Random Forest Learner' if ff.page=='model_training' else 'DB Connector' if
+        ff.page=='database_workflow' else 'Chunk Loop Start' if ff.page=='loop_workflow' else 'Missing Value' if
+        ff.page=='data_cleaning' else 'Row Filter' if ff.state=='row_filter' else 'Column Filter' if
+        ff.state=='column_filter' else 'GroupBy' if ff.state=='groupby' else 'CSV Reader'}}</h3>
+        {{btn('open_in_new',key~'_dialog',annotate=false)}}
+    </div>
+    <nav class="subtabs" data-class="navigation_bar" data-semantic="{{key}}_tabs">
+        {{action(key~'_settings','Settings',variant='text')}}{{action(key~'_variables','Flow
+        variables',variant='text')}}
+    </nav>
+    {% if ff.page=='model_training' %}{{select(key~'_target','Target column','Category')}}{{field(key~'_trees','Number
+    of trees','200' if ff.state=='tuned' else '100')}}{{field(key~'_seed','Random
+    seed','42')}}{{select(key~'_split','Split criterion','Gini')}}{{check(key~'_stratified','Stratified
+    sampling',True)}}{% elif ff.page=='database_workflow'
+    %}{{field(key~'_host','Host','warehouse.example.test')}}{{field(key~'_database','Database','demo_retail')}}{{select(key~'_table','Table','public.sales')}}{%
+    if ff.state=='query' %}<label class="field">SQL query<textarea data-class="input_field" data-semantic="{{key}}_sql">SELECT category, SUM(revenue) FROM sales GROUP BY category</textarea></label>{%
+    elif ff.state=='joined' %}{{select(key~'_join','Join keys','customer_id =
+    customer_id')}}{{select(key~'_join_type','Join type','Left outer')}}{% endif %}{% elif ff.page=='loop_workflow'
+    %}{{field(key~'_chunk','Rows per chunk','10')}}{{field(key~'_iteration','Current iteration','3' if
+    ff.state=='iteration_selected' else '7' if ff.state=='completed' else '1')}}{{check(key~'_collect','Collect
+    results',True)}}{% elif ff.page=='data_cleaning' %}{{select(key~'_numeric','Numeric
+    replacement','Mean')}}{{select(key~'_strings','String replacement','Most frequent
+    value')}}{{select(key~'_filter','Region filter','North' if ff.state=='filtered' else
+    'All')}}{{check(key~'_remove_duplicates','Remove duplicate rows',True)}}{% elif ff.state=='row_filter'
+    %}{{select(key~'_column','Column','Region')}}{{select(key~'_operator','Condition','Equals')}}{{field(key~'_value','Value','North')}}{{check(key~'_include','Include
+    matching rows',True)}}{% elif ff.state=='column_filter' %}<h3>Included columns</h3>{% for c in ff.columns
+    %}{{check(key~'_col_'~loop.index,c.name,loop.index<7)}}{% endfor %}{% elif ff.state=='groupby'
+    %}{{select(key~'_group','Group
+    column','Category')}}{{select(key~'_aggregate','Aggregation','Sum(Revenue)')}}{{check(key~'_retain','Retain group
+    order',True)}}{% else %}{{field(key~'_path','File path','' if ff.state=='validation_error' else
+    '/data/retail_orders.csv')}}{{btn('folder_open',key~'_browse','Browse',variant='outlined')}}{{select(key~'_delimiter','Delimiter','Comma')}}{{check(key~'_header','Read
+    column names',True)}}{{select(key~'_encoding','Encoding','UTF-8')}}{{field(key~'_skip','Skip first rows','0')}}{%
+    endif %}
+    <section class="setting-group" data-class="section" data-semantic="{{key}}_preview_options"><h3>Preview options</h3>
+        {{check(key~'_limit','Limit preview rows',True)}}{{field(key~'_row_limit','Maximum
+        rows','1000')}}{{check(key~'_missing','Allow missing values',False)}}
+    </section>
+    <div class="row wrap">{{action(key~'_apply','Apply',True)}}{{action(key~'_execute','Apply &
+        execute',variant='outlined')}}
+    </div>
+    {{ad(key~'_sponsor',True)}}
+</aside>{% endmacro %}
+{% macro monitor(key,limit=24) %}
+<section class="node-monitor" data-class="section" data-semantic="{{key}}">
+    <header class="row between wrap"><h3>Node monitor · Output table</h3>
+        <div class="row">{{badge(key~'_rows',ff.display_rows|length|string~'
+            rows')}}{{btn('open_in_full',key~'_maximize',annotate=false)}}
+        </div>
+    </header>
+    <nav class="subtabs" data-class="navigation_bar" data-semantic="{{key}}_tabs">
+        {{action(key~'_data','Data',variant='text')}}{{action(key~'_stats','Statistics',variant='text')}}{{action(key~'_spec','Specification',variant='text')}}
+    </nav>
+    {{datatable(key~'_table',limit)}}
+</section>{% endmacro %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>KNIME · {{ff.page}}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded&display=block">
+    <style>
+        :root{{'{'}}{% for role,color in theme.semantic.items() %}--{{role|replace('_','-')}}:{{color}};{% endfor %}--clay:#355a76;--scroll-top:125px;--browser-bottom:120px;--side-bg:{{'#292825' if theme.mode=='dark' else '#eeece6'}};--canvas-bg:{{'#202124' if theme.mode=='dark' else '#f8f9fa'}};--soft-bg:{{'#33322e' if theme.mode=='dark' else '#f0eee7'}};{{'}'}}
+        *{box-sizing:border-box}html{scrollbar-width:none}html::-webkit-scrollbar{display:none}body{margin:0;padding:0 18px 0 0;background:var(--canvas-bg);color:var(--on-background);font:13px/1.45 Arial,Helvetica,sans-serif}h1,h2,h3,p{margin:0}h1,h2,.serif{font-family:Arial,Helvetica,sans-serif;font-weight:600}button,input,textarea{font:inherit;color:inherit;min-width:0}button{background:transparent;border:0;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;max-width:100%;cursor:pointer}input,textarea{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:10px;max-width:100%}textarea{resize:vertical;min-height:100px;width:100%}.row{display:flex;align-items:center;gap:10px;min-width:0}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}.stack{display:grid;gap:18px}.small{font-size:12px}.muted{color:var(--text-secondary,var(--on-surface))}.material-symbols-rounded{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;white-space:nowrap;font-feature-settings:'liga';-webkit-font-smoothing:antialiased}.icon-glyph{display:inline-block;width:var(--icon-size);height:var(--icon-size);min-width:var(--icon-size);max-width:var(--icon-size);min-height:var(--icon-size);max-height:var(--icon-size);font-size:var(--icon-size);line-height:var(--icon-size);flex:0 0 var(--icon-size);padding:0!important;margin:0!important;overflow:hidden;contain:layout paint;color:var(--icon)}.glyph-wrap{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}.button-content{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;width:max-content;max-width:100%;min-width:0;padding:0;margin:0;line-height:1.3}.icon-button{padding:7px;width:34px;height:34px;min-height:34px;flex-shrink:0;border-radius:6px}.label-button,.action{border-radius:7px}.text-button{background:transparent;border:0}.outlined-button,.select-button,.option{color:var(--on-surface);border:1px solid var(--border);background:var(--surface);border-radius:7px}.primary{background:var(--clay);border:1px solid var(--clay);color:#fff;border-radius:7px}.primary .icon-glyph{color:white}.field{display:grid;gap:7px;min-width:0}.select-button{justify-content:space-between}.check{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1.5px solid var(--border);border-radius:3px;flex:0 0 18px}.check.on{background:var(--clay);color:#fff;border-color:var(--clay)}.native-check{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.switch{width:40px;height:24px;min-height:24px;padding:2px;border-radius:20px;background:var(--border);border:0;justify-content:flex-start;flex-shrink:0}.switch>span{display:block;width:20px;height:20px;border-radius:50%;background:#fff}.switch.on{background:var(--clay);justify-content:flex-end}.option{justify-content:space-between}.system{position:sticky;top:0;z-index:70;height:24px;padding:0 12px;font-size:11px;background:var(--surface)}.brave{position:sticky;top:24px;z-index:65;background:var(--surface);border-bottom:1px solid var(--border)}.browser-tabs{display:flex;overflow:auto;gap:3px;padding:6px 8px 0;scrollbar-width:thin}.browser-tab{display:flex;align-items:center;gap:5px;flex:0 0 145px;min-width:0;padding:6px;border-radius:10px 10px 0 0;font-size:12px;background:var(--background)}.browser-tab.active{background:var(--surface);border-top:3px solid #ed6a29}.browser-tab .title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.browser-toolbar{display:flex;gap:3px;align-items:center;padding:5px 8px}.omnibox{display:flex;align-items:center;gap:6px;min-width:0;flex:1;border:1px solid var(--border);border-radius:22px;padding:3px 9px}.omnibox input{border:0;background:transparent;font-size:12px;padding:5px;min-width:0;flex:1}.pointer{position:fixed;width:24px;height:30px;line-height:0;padding:0;margin:0;display:inline-block;z-index:120;pointer-events:auto}.pointer svg{display:block;width:24px;height:30px;pointer-events:none}.scroll-track{position:fixed;right:2px;top:var(--scroll-top);bottom:8px;width:12px;border-radius:7px;background:var(--border-subtle);z-index:110;touch-action:none;cursor:pointer;min-height:45px}.scroll-thumb{position:absolute;top:0;left:1px;right:1px;min-height:32px;border-radius:7px;background:#9a8d80;cursor:grab}.scroll-label{position:fixed;right:19px;bottom:7px;z-index:111;padding:4px 8px;background:var(--surface);border:1px solid var(--border);border-radius:14px;font-size:11px}.popup-overlay{position:fixed;inset:0;top:var(--browser-bottom);background:#0006;z-index:80;display:flex;align-items:center;justify-content:center;padding:14px}.popup{position:fixed;width:min(500px,calc(100% - 30px));max-height:calc(100dvh - 30px);background:var(--surface);color:var(--on-surface);border:1px solid var(--border);border-radius:13px;display:flex;flex-direction:column;z-index:90;box-shadow:0 10px 30px #0003}.popup-overlay .popup{position:relative;max-height:calc(100dvh - var(--browser-bottom) - 30px)}.popup.panel{right:24px;top:155px;max-height:calc(100dvh - 175px)}.popup.menu{right:30px;top:165px;width:min(330px,calc(100% - 30px));max-height:calc(100dvh - 185px)}.popup.cookie{left:18px;bottom:18px}.popup.cookie.wide{left:18px;right:30px;width:auto;max-height:65dvh}.popup.notification{right:25px;bottom:22px}.popup-head,.popup-foot{padding:17px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;flex-wrap:wrap}.popup-body{padding:18px;display:grid;gap:18px;overflow:auto;min-height:0}.popup-foot{justify-content:flex-end;border-top:1px solid var(--border-subtle)}.popup.menu button{justify-content:flex-start}
+
+
+        .system{gap:4px}.system>.row{gap:4px;min-width:0;overflow:hidden}.bookmark-bar{display:flex;gap:3px;overflow:auto;white-space:nowrap;border-top:1px solid var(--border-subtle);padding:2px 8px;background:var(--surface);scrollbar-width:thin}.bookmark-bar button{flex-shrink:0;min-height:26px;font-size:11px;padding:3px 7px}.bookmark-bar .icon-glyph{color:#536b7d}.browser-tab.active{border-top-color:#4285f4}.app-header{padding:12px 18px;background:var(--surface);border-bottom:1px solid var(--border-subtle)}.brand{display:inline-flex;gap:8px;align-items:center;width:max-content;max-width:100%;font-size:18px;font-weight:bold}.brand .icon-glyph{color:#705b00}.brand-mark{display:inline-flex;background:#ffdc00;padding:5px;border-radius:3px}.app-tabs{display:flex;overflow:auto;gap:5px;margin-top:10px}.app-tabs button{flex-shrink:0}.app-tabs .active{border-bottom:3px solid #dab900}.content{padding:16px;max-width:2200px;margin:auto;min-width:0}.page-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}.page-heading h1{font-size:22px}.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;background:var(--surface-variant);border-radius:8px;font-size:11px}.toolbar,.subtabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px;background:var(--surface);border:1px solid var(--border-subtle);margin-bottom:12px}.toolbar .grow{flex:1}.subtabs{border-width:0 0 1px;padding:5px 0}.workflow-layout{display:grid;grid-template-columns:210px minmax(0,1fr) 280px;gap:12px;align-items:start}.repository,.configuration{min-width:0;background:var(--surface);border:1px solid var(--border-subtle);padding:12px}.repository h3,.configuration h3{font-size:14px;margin-bottom:10px}.repository-item{border-bottom:1px solid var(--border-subtle)}.repository-item button{width:100%;justify-content:flex-start;font-size:12px;padding:8px 3px}.field{margin:10px 0}.field input{width:100%;padding:8px}.select-button{margin:6px 0;max-width:100%}.configuration .select-button{width:100%}.setting-group{padding:12px 0;border-block:1px solid var(--border-subtle);margin:14px 0}.workflow-scroll{overflow:auto;max-width:100%;border:1px solid var(--border-subtle);background:var(--surface)}.workflow-canvas{position:relative;width:840px;height:460px;background-image:radial-gradient(var(--border-subtle) 1px,transparent 1px);background-size:15px 15px}.workflow-note{position:absolute;top:8px;left:18px;padding:4px 10px;background:#fff4af;color:#5b4a00;font-size:12px;border:1px solid #d8c565}.connections{position:absolute;inset:0;width:840px;height:460px;pointer-events:none}.workflow-node{position:absolute;width:116px;height:130px;text-align:center;padding:0}.workflow-node.selected{outline:2px solid #3d88b4;outline-offset:5px;background:#d5e9f126}.node-title{display:block;height:30px;line-height:14px;font-size:11px;font-weight:bold;overflow-wrap:anywhere}.node-symbol{width:60px;height:56px;display:flex;align-items:center;justify-content:center;margin:0 auto;border:1px solid #8c8b81;box-shadow:1px 2px 1px #0002}.node-symbol .icon-glyph{color:#282828}.port{position:absolute;width:8px;height:8px;top:54px;background:#24272a;border:1px solid #fff;border-radius:1px}.input-port{left:24px}.output-port{right:24px}.traffic-light{padding:2px;background:#ddd;display:inline-flex;border:1px solid #999;gap:3px;height:13px;margin-top:5px;border-radius:4px}.traffic-light i{width:7px;height:7px;border-radius:50%;background:#aaa}.traffic-light.executed i:nth-child(3){background:#258a35}.traffic-light.configured i:nth-child(2){background:#d6a600}.traffic-light.not-configured i:first-child,.traffic-light.error i:first-child{background:#cf3939}.traffic-light.running i:nth-child(2){background:#439ccb}.node-number{display:block;font-size:10px;color:var(--text-secondary)}.node-monitor{margin-top:14px;min-width:0;background:var(--surface);border:1px solid var(--border-subtle);padding:12px}.node-monitor h3{font-size:14px}.table-scroll{overflow:auto;max-width:100%;background:var(--surface);border:1px solid var(--border-subtle)}table{border-collapse:collapse;min-width:1000px;width:100%;font-size:12px}th,td{padding:9px 12px;border:1px solid var(--border-subtle);text-align:left;white-space:nowrap}th{background:var(--surface-variant)}.selected-row{background:#dceaf4;color:#163c55}.selected-cell{background:#fff0a3;color:#554500}.missing-cell{color:#b3261e;background:#fce8e6}.card{background:var(--surface);border:1px solid var(--border-subtle);border-radius:4px;padding:15px;min-width:0}.card h3{font-size:15px;margin:7px 0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.grid2,.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.chart{display:block;width:100%;height:auto;aspect-ratio:620/300}.chart text{fill:var(--on-surface)}.ad{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px dashed #9c8e6b;padding:12px;margin:20px 0}.ad img{width:80px;height:60px;object-fit:cover}.compact-ad{font-size:11px;gap:8px}.compact-ad .grow{flex-basis:100%}.grid>.ad{margin:0}.notice{padding:12px;background:var(--surface);border-left:4px solid #b68f00;margin-bottom:15px}.notice.error{border-color:#bb2929}.long-list .list-row{border-bottom:1px solid var(--border-subtle);padding:14px}.code{font:13px/1.7 monospace;background:var(--surface-variant);padding:18px;white-space:pre-wrap;min-height:340px;overflow-wrap:anywhere}.console{background:#222831;color:#dce1e6;font:12px/1.7 monospace;padding:16px;white-space:pre-wrap;min-height:160px}.sidebar-nav{width:max-content;max-width:100%;display:flex;gap:4px;overflow:auto;align-self:start;margin-bottom:15px}.sidebar-nav button{flex-shrink:0}.hero{padding:26px;background:var(--surface);border-bottom:4px solid #e6c400;margin-bottom:22px}.hero h2{font-size:26px;margin-bottom:10px}.mini-workflow{display:flex;align-items:center;gap:12px;margin:15px 0;overflow:hidden}.mini-workflow .icon-glyph{padding:0;background:none}.mini-node{display:inline-flex;padding:8px;background:#f7dc5d;border:1px solid #baa340;color:#242424}.avatar{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#e9dba1;color:#514300;justify-content:center;align-items:center;flex-shrink:0}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}.metric strong{font-size:25px;display:block;overflow-wrap:anywhere}.progress{height:10px;background:var(--border-subtle);border-radius:6px;overflow:hidden}.progress span{display:block;height:100%;background:#467d9a;width:62%}.tree-item{padding:10px 12px;border-bottom:1px solid var(--border-subtle)}.indent{padding-left:28px}.empty{text-align:center;padding:60px 15px}.footer{padding:22px;border-top:1px solid var(--border-subtle);font-size:12px}.popup{max-height:calc(100dvh - var(--browser-bottom) - 28px)}.popup.cookie{max-height:min(65dvh,calc(100dvh - var(--browser-bottom) - 28px))}.popup.panel,.popup.menu,.popup.tooltip{top:calc(var(--browser-bottom) + 12px);right:25px;max-height:calc(100dvh - var(--browser-bottom) - 24px)}.popup.tooltip{width:min(340px,calc(100% - 35px))}.workflow-center{min-width:0}
+        @media(min-width:2300px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.workflow-layout{grid-template-columns:250px minmax(0,1fr) 330px}}
+        @media(max-width:1300px){.workflow-layout{grid-template-columns:180px minmax(0,1fr)}.workflow-layout>.configuration{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:800px){.workflow-layout{grid-template-columns:1fr}.repository{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.repository h3,.repository .field,.repository .ad{grid-column:1/-1}.repository-item button{font-size:11px}.workflow-layout>.configuration{display:block}.split,.grid2{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.browser-toolbar .optional{display:none}.app-header{padding:12px}.app-header .optional{display:none}.content{padding:12px}.browser-toolbar{padding:4px;gap:0}.browser-toolbar .icon-button{width:28px;padding:3px}.hero{padding:18px}.hero h2{font-size:22px}}
+        @media(max-width:420px){.grid{grid-template-columns:1fr}.brand{font-size:15px}.page-heading h1{font-size:20px}.popup-head,.popup-body,.popup-foot{padding:12px}.metric strong{font-size:21px}.toolbar .field{width:100%;min-width:0}}
+    </style>
+</head>
+<body id="page_document">
+<div class="system row between" data-class="status_bar" data-semantic="system_chrome"
+     data-occluder="true"
+     data-annotation-skip="false">
+    <div class="row"><strong>{{system.time_text}}</strong>{% for item in system.get('left_icons',[])
+        %}{{icon(item.icon,'system_left_'~loop.index,16)}}{% endfor %}
+    </div>
+    <div class="row">{% for item in system.right_icons %}{{icon(item.icon,'system_'~item.id,16)}}{% endfor %}</div>
+</div>
+
+    <header class="brave" data-class="app_bar" data-semantic="chrome_frame"
+            data-occluder="{{ 'false' if popup_open else 'true' }}"
+    >
+        <nav class="browser-tabs" data-class="navigation_bar" data-semantic="browser_tabs">{% for title in
+            ['Inbox','Documentation','Data catalog','Notebook','Metrics','KNIME Hub','Project notes','KNIME Analytics
+            Platform','Help'] %}
+            <div class="browser-tab {{'active' if loop.index==8 else ''}}" data-class="tab"
+                 data-semantic="browser_tab_{{loop.index}}" aria-selected="{{'true' if loop.index==8 else 'false'}}">
+                {{icon('auto_awesome' if loop.index==8 else 'description','browser_tab_icon_'~loop.index,16)}}<span
+                    class="title">{{title}}</span>{{btn('close','browser_tab_close_'~loop.index,annotate=false)}}
+            </div>
+            {% endfor %}{{btn('add','browser_new_tab',annotate=false)}}
+        </nav>
+        <div class="browser-toolbar">
+            {{btn('arrow_back','browser_back',annotate=false)}}{{btn('arrow_forward','browser_forward',annotate=false)}}{{btn('refresh','browser_reload',annotate=false)}}
+            <div class="omnibox" data-class="search_bar">{{icon('lock','browser_security',16)}}<input
+                    aria-label="Address" value="knime-demo.local/workspace/{{ff.page}}" data-class="input_field"
+                    data-semantic="browser_address">{{btn('bookmark_border','browser_bookmark',annotate=false)}}
+            </div>
+            {{btn('extension','chrome_extensions',annotate=false)}}{{btn('account_circle','chrome_profile',annotate=false)}}{{btn('more_vert','browser_menu',annotate=false)}}
+        </div>
+        <nav class="bookmark-bar" data-class="navigation_bar" data-semantic="chrome_bookmark_bar">{% for label,glyph in
+            [('KNIME Hub','hub'),('Workflows','account_tree'),('Data catalog','storage'),('Python docs','code'),('ML
+            handbook','menu_book'),('Team
+            drive','folder'),('Dashboards','bar_chart'),('Research','science'),('Extensions','extension'),('Bookmarks','bookmarks')]
+            %}{{btn(glyph,'chrome_bookmark_'~loop.index,label)}}{% endfor %}
+        </nav>
+         
+    </header>
+    <div data-annotation-skip="{{ 'true' if blocking_popup else 'false' }}">
+<div class="workspace">
+        <header class="app-header" data-class="app_bar" data-semantic="knime_header"
+               data-occluder="{{ 'false' if popup_open else 'true' }}"
+        >
+            <div class="row between wrap"><span class="brand" data-class="logo" data-semantic="knime_logo"><span
+                    class="brand-mark">{{icon('account_tree','knime_logo_icon',24)}}</span>KNIME Analytics Platform</span>
+                <div class="row">
+                    {{btn('help_outline','knime_help',annotate=false)}}{{btn('notifications_none','knime_notifications',annotate=false)}}{{btn('settings','knime_preferences',annotate=false)}}{{btn('more_vert','knime_menu',annotate=false)}}
+                </div>
+            </div>
+            <nav class="app-tabs" data-class="navigation_bar" data-semantic="workflow_tabs">{% for title in
+                ['Home','Retail preparation','Sales model','Database enrichment','Component view'] %}<span
+                        class="{{'active' if loop.index==(1 if ff.page=='home' else 2) else ''}}">{{btn('home' if loop.first else 'account_tree','workflow_tab_'~loop.index,title)}}</span>{%
+                endfor %}
+            </nav>
+        </header>
+        <main class="content"  data-semantic="{{ff.page}}_page">
+            <div class="page-heading" data-class="section"><h1>{{ff.page|replace('_',' ')|title}}</h1>
+                <div class="row">{{badge('state_label',ff.state|replace('_',' ')|title)}}{{action('main_action','Create
+                    workflow' if ff.page=='home' else 'Execute all',True)}}
+                </div>
+            </div>
+            {% if ff.state in ['error','timeout','validation_error','syntax_error','failed','saved','installing'] %}
+            <div class="notice {{'error' if ff.state in ['error','timeout','validation_error','syntax_error','failed'] else ''}}"
+                 data-class="card" data-semantic="state_notice">{{ff.message}}
+            </div>
+            {% endif %}{% block content %}{% endblock %}{{ad('page_sponsor')}}
+        </main>
+        <footer class="footer" data-class="section" data-semantic="page_footer">
+            <div class="row between wrap"><span>Synthetic KNIME-style workspace · Fictional retail data · Ads are added test placements</span>
+                <nav class="row" data-class="navigation_bar" data-semantic="footer_links">
+                    {{action('footer_help','Help',variant='text')}}{{action('footer_feedback','Feedback',variant='text')}}
+                </nav>
+            </div>
+        </footer>
+    </div>
+</div>
+{% if ff.popup_mode %}{% include 'surfaces.html' %}{% endif %}
+<div class="scroll-track" id="page_scrollbar" data-class="slider" data-semantic="page_scrollbar" role="scrollbar"
+     tabindex="0" aria-label="Page scroll position" aria-controls="page_document" aria-orientation="vertical"
+     aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="scroll-thumb"></span></div>
+<span class="scroll-label" data-class="badge" data-semantic="scroll_percentage">0%</span><span id="synthetic_pointer"
+                                                                                               class="pointer"
+                                                                                               style="left:65vw;top:60vh"
+                                                                                               data-class="icon"
+                                                                                               data-semantic="mouse_pointer" data-annotation-pointer="true" data-occluder="false"
+                                                                                               data-annotation-skip="false"
+
+                                                                                               role="img"
+                                                                                               aria-label="Mouse pointer"><svg
+        viewBox="0 0 24 30" aria-hidden="true"><path d="M2 1L2 24L8 18L13 29L18 27L13 17L23 17Z" fill="#202124"
+                                                     stroke="white" stroke-width="1.4"/></svg></span>
+<script>
+    function maxScroll(){return Math.max(0,document.documentElement.scrollHeight-innerHeight)}
+
+
+    function placePointer() {
+        const pointer = document.getElementById('synthetic_pointer');
+        if (!pointer) return;
+
+        const popup = document.querySelector('[data-popup-root="true"]');
+        const parent = popup || document.body;
+
+        if (pointer.parentElement !== parent) {
+            parent.appendChild(pointer);
+        }
+
+        pointer.style.display = 'none';
+
+        const candidates = popup
+            ? [...popup.querySelectorAll('button')]
+            : [...document.querySelectorAll('main button')];
+
+        const target = candidates.find(element => {
+            const rect = element.getBoundingClientRect();
+            return rect.width > 0 &&
+                   rect.height > 0 &&
+                   rect.top >= 0 &&
+                   rect.bottom <= innerHeight;
+        });
+
+        if (!target) return;
+
+        const rect = target.getBoundingClientRect();
+        let x = Math.max(2, Math.min(innerWidth - 26, rect.left + rect.width * 0.6));
+        let y = Math.max(2, Math.min(innerHeight - 32, rect.top + rect.height * 0.4));
+
+        if (popup) {
+            const bounds = popup.getBoundingClientRect();
+
+            x = Math.max(bounds.left + 4, Math.min(bounds.right - 28, x));
+            y = Math.max(bounds.top + 4, Math.min(bounds.bottom - 34, y));
+
+            pointer.style.position = 'absolute';
+            pointer.style.left =
+                (x - bounds.left - popup.clientLeft + popup.scrollLeft) + 'px';
+            pointer.style.top =
+                (y - bounds.top - popup.clientTop + popup.scrollTop) + 'px';
+        } else {
+            pointer.style.position = 'fixed';
+            pointer.style.left = x + 'px';
+            pointer.style.top = y + 'px';
+        }
+
+        pointer.style.display = 'inline-block';
+    }
+
+    function syncScroll(){let track=document.querySelector('.scroll-track'),thumb=track.querySelector('.scroll-thumb'),max=maxScroll(),ratio=max?Math.min(1,Math.max(0,scrollY/max)):0,h=track.clientHeight,th=Math.max(32,Math.min(h,h*innerHeight/document.documentElement.scrollHeight));thumb.style.height=th+'px';thumb.style.top=(h-th)*ratio+'px';track.setAttribute('aria-valuenow',Math.round(ratio*100));document.querySelector('.scroll-label').textContent=Math.round(ratio*100)+'%';placePointer()}
+    function init(){const strip=document.querySelector('.browser-tabs'),active=strip.querySelector('.active');strip.scrollLeft=Math.max(0,active.offsetLeft-(strip.clientWidth-active.offsetWidth)/2);const bottom=document.querySelector('.brave').getBoundingClientRect().bottom;document.documentElement.style.setProperty('--browser-bottom',Math.max(0,bottom)+'px');document.documentElement.style.setProperty('--scroll-top',Math.max(6,Math.min(bottom+6,innerHeight*.35))+'px');syncScroll()}
+    const scrollbar=document.querySelector('.scroll-track');let drag=null;scrollbar.addEventListener('pointerdown',e=>{const r=scrollbar.getBoundingClientRect(),th=scrollbar.querySelector('.scroll-thumb').getBoundingClientRect();drag={offset:e.target.classList.contains('scroll-thumb')?e.clientY-th.top:th.height/2};scrollbar.setPointerCapture(e.pointerId);move(e)});function move(e){if(!drag)return;const r=scrollbar.getBoundingClientRect(),th=scrollbar.querySelector('.scroll-thumb').clientHeight,range=Math.max(1,r.height-th);scrollTo(0,Math.max(0,Math.min(1,(e.clientY-r.top-drag.offset)/range))*maxScroll())}scrollbar.addEventListener('pointermove',move);scrollbar.addEventListener('pointerup',()=>drag=null);scrollbar.addEventListener('pointercancel',()=>drag=null);scrollbar.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(e.key)){e.preventDefault();scrollTo(0,e.key=='Home'?0:e.key=='End'?maxScroll():scrollY+(e.key.includes('Down')?1:-1)*(e.key.startsWith('Page')?innerHeight*.8:60))}});addEventListener('scroll',syncScroll,{passive:true});addEventListener('resize',init);requestAnimationFrame(init);document.fonts.ready.then(init);
+    document.addEventListener('scroll', placePointer, {
+        capture: true,
+        passive: true
+    });
+
+    window.addEventListener('load', placePointer);
+
+</script>
+</body>
+</html>

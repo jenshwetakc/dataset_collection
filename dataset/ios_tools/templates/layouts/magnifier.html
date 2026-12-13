@@ -1,0 +1,68 @@
+{% set s=app_data.state %}{% set layout=app_data.layout %}
+{% if layout=='magnifier_activities' %}<h2>Activities</h2><p class="muted">Save the controls you use for recurring
+    tasks.</p><input class="searchbox" data-class="search_bar" data-semantic="activity_search"
+                     placeholder="Search activities" value="{{app_data.query}}">
+<div class="record-list">{% for r in app_data.records[:32] %}
+    <article class="record {{'chosen' if r.selected else ''}}" data-class="card" data-semantic="activity_{{r.id}}">
+        {{icon('sliders','activity_icon_'~r.id)}}
+        <div><h3>{{['Reading menu','Inspecting labels','Outdoor signs','Desk documents'][loop.index0%4]}} ·
+            {{r.person}}</h3>
+            <p>{{2+loop.index%6}}× · {{'High contrast' if loop.index%2 else 'Natural'}} · Torch off</p></div>
+        {{btn('','edit_activity_'~r.id,'edit')}}
+    </article>
+    {% else %}
+    <div class="empty-state">No activities</div>
+    {% endfor %}
+</div>{{btn('New Activity','new_activity','plus',kind='filled')}}
+{% elif layout=='magnifier_controls' %}
+<div class="setting-panel" data-class="section"><h2>Customize Controls</h2>
+    <p class="muted">{{'Order updated' if s=='reordered' else 'Primary and secondary controls'}}</p>{% for label in
+    ['Zoom','Brightness','Contrast','Filters','Flashlight','Focus','Camera','Detection Mode','Activities','Capture'] %}
+    <div class="setting-line">{{icon('sliders','control_'~loop.index)}}<span>{{label}}</span>{% if s in
+        ['brightness','contrast'] and label==s|title %}<input type="range" value="75" data-class="slider"
+                                                              data-semantic="{{s}}_slider" aria-label="{{label}}">{%
+        else %}{{btn('','reorder_'~loop.index,'list')}}{% endif %}
+    </div>
+    {% endfor %}{% if s=='filters' %}
+    <div class="tag-cloud">{% for t in ['None','Grayscale','Red on Black','Yellow on Blue','Inverted']
+        %}{{btn(t,'filter_'~loop.index,kind='outline')}}{% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% elif layout=='magnifier_reader' %}
+<div class="playback" data-class="section" data-semantic="reading_controls">{{btn('','read_aloud','pause' if
+    s=='speaking' else 'play')}}{{btn('Text Size','reader_text_size','text')}}<span>{{'Paused' if s=='paused' else 'Reading aloud' if s=='speaking' else 'Recognized text'}}</span>
+</div>
+<article class="paper reader {{'large' if s=='large_text' else 'inverted' if s=='inverted' else ''}}" data-class="card"
+         data-semantic="recognized_document"><h2>{{app_data.hero.title}}</h2>{% for p in app_data.paragraphs %}<p>
+    {{p}}</p>{% endfor %}
+</article>
+{% else %}
+<section class="camera-scene" data-class="section" data-semantic="magnifier_viewfinder"><img
+        src="{{app_data.camera_house if layout=='magnifier_detection' else app_data.camera_coffee}}"
+        style="{{'transform:scale(1.8)' if s=='zoomed' else 'filter:grayscale(1) contrast(2)' if s=='high_contrast' else ''}}"
+        alt="Illustrative camera subject" data-class="image" data-semantic="camera_subject"><span class="scene-label">{{'Frozen frame' if layout=='magnifier_freeze' else 'Detection Mode' if layout=='magnifier_detection' else 'Live camera simulation'}}</span>{%
+    if layout=='magnifier_detection' %}
+    <div class="detection-box"><strong>{{'Person · 2.1 m' if s=='people' else 'Door · 1.4 m' if s=='door' else 'Chair ·
+        0.9 m' if s=='furniture' else 'Text detected'}}<br><small>Illustrative detection</small></strong></div>
+    {% elif s=='text_recognized' %}
+    <div class="detection-box"><strong>{{app_data.hero.title}}</strong></div>
+    {% endif %}
+    <div class="camera-controls">
+        <div class="control-row"><span>{{app_data.zoom}}×</span>{{btn('','torch','bolt')}}{{btn('','contrast','sliders')}}{{btn('','filters','filter')}}
+        </div>
+        <input type="range" min="1" max="10" step="0.1" value="{{app_data.zoom}}" aria-label="Zoom" data-class="slider"
+               data-semantic="magnifier_zoom">
+        <div class="control-row">
+            {{btn('','freeze_frame','camera',kind='outline')}}{{btn('','detect','face')}}{{btn('','settings','gear')}}
+        </div>
+        {% if s=='flashlight' %}<span data-class="badge" data-semantic="torch_state">Flashlight On</span>{% endif %}
+    </div>
+</section>{% if layout=='magnifier_freeze' %}
+<div class="captured-strip">{% for r in app_data.records[:8 if s=='multi_capture' else 3] %}<img src="{{r.image}}"
+                                                                                                 style="{{'outline:3px solid var(--accent);outline-offset:-3px' if s=='selected' and loop.first else ''}}"
+                                                                                                 alt="Frozen frame {{loop.index}}"
+                                                                                                 data-class="image"
+                                                                                                 data-semantic="frozen_frame_{{loop.index}}">{%
+    endfor %}
+</div>{{btn('Share','share_frame','share')}}{{btn('End','end_capture')}}{% endif %}{% endif %}

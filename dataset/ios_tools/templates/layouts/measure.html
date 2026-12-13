@@ -1,0 +1,62 @@
+{% set s=app_data.state %}{% set layout=app_data.layout %}
+{% if layout=='measure_history' %}<h2>Measurements</h2><input class="searchbox" placeholder="Search measurements"
+                                                              value="{{app_data.query}}" data-class="search_bar"
+                                                              data-semantic="measurement_search">{% if app_data.selected %}
+<p class="selection-summary">3 Selected {{btn('Delete','delete_selected','trash')}}</p>{% endif %}
+<div class="record-list">{% for m in app_data.measurements %}
+    <article class="record {{'chosen' if app_data.selected and loop.index<4 else ''}}" data-class="card"
+             data-semantic="measurement_{{loop.index}}"><img class="record-thumb" src="{{m.image}}"
+                                                             alt="Captured reference" data-class="image"
+                                                             data-semantic="measurement_photo_{{loop.index}}">
+        <div><h3>{{m.name}}</h3>
+            <p>{{m.length}} cm · {{m.area}} m² · {{m.date}}</p></div>
+        {{btn('','measurement_info_'~loop.index,'info')}}
+    </article>
+    {% else %}
+    <div class="empty-state">No saved measurements</div>
+    {% endfor %}
+</div><p class="muted">Synthetic capture-review collection; not a native Measure history tab.</p>
+{% elif layout=='measure_level' %}
+<section class="level-stage {{'aligned' if app_data.angle==0 else ''}}" data-class="section"
+         data-semantic="level_surface">
+    <div class="angle">{{app_data.angle}}°</div>
+    <p>{{'Reference set' if s=='reference_set' else 'Level' if s=='level' else 'Tilt iPhone until level'}}</p>{% if
+    s=='landscape' %}<small>Landscape orientation</small>{% endif %}
+</section>
+<div class="control-row">{{btn('Reset reference','reset_reference','undo')}}<p>Approximate angle</p></div>
+{% else %}
+<section class="camera-scene" data-class="section" data-semantic="measurement_viewfinder"><img
+        src="{{app_data.camera_house}}" alt="Illustrative building camera scene" data-class="image"
+        data-semantic="camera_scene"><span class="scene-label" data-class="badge">● Camera · {{'Preview' if layout=='measure_capture' else 'Measure'}}</span>{%
+    if layout=='measure_height' %}
+    <div class="height-line"><span>{{'172 cm' if s in ['height_marked','photo_saved','notification'] else 'Position person in frame'}}</span>
+    </div>
+    {% elif s in ['rectangle','area'] %}
+    <div class="rectangle"><span>84 cm × 52 cm<br>0.44 m²</span></div>
+    {% elif s=='ruler' %}
+    <div class="ruler-marks" data-semantic="ruler_ticks"></div>
+    {% elif s in ['line_complete','length','imperial','metric','photo_saved'] or layout=='measure_detail' %}
+    <div class="dimension-line"><span>{{'2 ft 9 in' if s=='imperial' else '84 cm'}}</span></div>
+    {% elif s=='markup' %}
+    <div class="rectangle"><span>Reference edge</span></div>
+    {% elif s=='cropped' %}
+    <div class="rectangle"><span>Crop capture</span></div>
+    {% else %}
+    <div class="reticle"></div>
+    {% endif %}
+    <div class="camera-controls"><p>{{'Move iPhone to start' if s in ['scanning','searching'] else 'Tap + to add a
+        point' if s=='start_point' else 'Measurements are approximate'}}</p>
+        <div class="control-row">
+            {{btn('Clear','clear')}}<div data-class="button"> {{btn('','add_point','plus',kind='outline')}}</div>  <div data-class="button">{{btn('','capture','camera',kind='outline')}} </div> {{btn('','undo_measurement','undo')}}
+        </div>
+        {% if s in ['saved','photo_saved'] %}<strong data-class="badge" data-semantic="capture_saved">Saved to
+            Photos</strong>{% endif %}
+    </div>
+</section>{% if layout in ['measure_detail','measure_capture'] %}
+<section class="paper" data-class="card" data-semantic="measurement_metadata"><h3>{{app_data.measurements[0].name}}</h3>
+    <p>{{'Area · 0.44 m²' if s=='area' else 'Length · 0.84 m' if s=='metric' else 'Length · 2 ft 9 in' if s=='imperial'
+        else 'Length · 84 cm'}}</p>
+    <p>Captured today, 9:41 AM</p>
+    <p>{{app_data.hero.subtitle}}</p>{{btn('Share capture','share_capture','share')}}{{btn('Copy
+    measurement','copy_measurement','document')}}
+</section>{% endif %}{% endif %}
